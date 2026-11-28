@@ -9,6 +9,33 @@
 | 5 | Impressora do Windows, ESC/POS, ESC/P e configuração de impressão | Cupom impresso em térmica; bytes ESC/P conferidos | Pendente |
 | 6 | DANFE NFC-e a partir do XML autorizado | Conferido com XML de homologação | Pendente |
 | 7 | DANFE NF-e a partir do XML autorizado | Idem, no leiaute vigente na data | Pendente |
+| 8 | Ícones, logotipo da empresa e exemplos mestre-detalhe | Itens da [lista da etapa 8](#etapa-8-ícones-logotipo-e-relatórios-complexos) concluídos | Pendente (mais adiante) |
+
+## Etapa 8: ícones, logotipo e relatórios complexos
+
+A numeração não obriga a ordem. Os itens com imagens e agrupamentos dependem das imagens e das faixas da etapa 3.
+
+Visual:
+
+- [ ] Ícone do projeto (nos programas de exemplo e na janela de pré-visualização)
+- [ ] Imagens em todos os botões da pré-visualização
+
+Recursos de relatório:
+
+- [ ] Logotipo da empresa no relatório
+- [ ] Cabeçalho de página, rodapé de página e sumário (resumo ao final do relatório)
+
+Exemplos, do mais simples ao mais completo:
+
+- [ ] Mestre-detalhe: pedido com vários itens e nota com vários itens
+- [ ] Pedido com cálculos (por item e totais)
+- [ ] Nota com itens, impostos e totalizadores, sem valor fiscal
+- [ ] Vários níveis de detalhe (pai, filho, neto, bisneto e tataraneto), com totais em cada nível, cabeçalho, rodapé e
+  sumário
+
+Cuidados: ícones, imagens e logotipo próprios ou de licença compatível com a MIT; logotipo, empresas e valores
+fictícios; a nota de exemplo não é um DANFE (etapas 6 e 7). O `.gitignore` ignora `*.res`, então o ícone precisa de um
+arquivo de origem versionado.
 
 ## Princípios
 
