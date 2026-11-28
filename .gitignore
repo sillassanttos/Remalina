@@ -1,0 +1,28 @@
+# Saídas de compilação
+bin/
+dcu/
+__history/
+__recovery/
+*.dcu
+*.exe
+*.res
+*.local
+*.identcache
+*.dsk
+*.stat
+*.tvsconfig
+
+# PDFs gerados pelos exemplos
+exemplos/saida/
+
+# Ajustes de cada máquina e notas de trabalho (nunca publicar)
+local/
+CLAUDE.md
+PROGRESSO.md
+
+# Certificados, chaves e variáveis de ambiente
+*.pfx
+*.p12
+*.pem
+*.key
+.env

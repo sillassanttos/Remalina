@@ -1,0 +1,71 @@
+﻿/// Tipos básicos usados por todo o Remalina.
+unit Remalina.Tipos;
+
+interface
+
+uses
+  System.SysUtils;
+
+type
+  /// Erro de uso da biblioteca (posição inválida, ordem errada de chamadas etc.).
+  ERemalina = class(Exception);
+
+  /// Estilos de um texto. Os estilos "es..cpp" trocam a densidade só daquele texto.
+  TEstilo = (esNegrito, esItalico, esSublinhado, esExpandido,
+    es10cpp, es12cpp, es15cpp, es17cpp, es20cpp);
+  TEstilos = set of TEstilo;
+
+  /// Densidade horizontal, em caracteres por polegada.
+  TDensidade = (cpp10, cpp12, cpp15, cpp17, cpp20);
+
+  /// Densidade vertical, em linhas por polegada.
+  TEntrelinha = (lpp6, lpp8);
+
+  TAlinhamento = (alinEsquerda, alinCentro, alinDireita);
+
+  TTraco = (trSimples, trDuplo);
+
+  /// paFormulario: a página tem o tamanho da grade (formulário contínuo, bobina, etiqueta).
+  /// paA4 e paCarta: a grade é centralizada e, se não couber, reduzida.
+  TPapel = (paFormulario, paA4, paCarta);
+
+  TOrientacao = (orRetrato, orPaisagem);
+
+  /// Cor no formato $RRGGBB.
+  TCor = type Cardinal;
+
+const
+  corPreto = TCor($000000);
+  corBranco = TCor($FFFFFF);
+  corCinza = TCor($808080);
+  corCinzaClaro = TCor($E8E8E8);
+  corVermelho = TCor($C00000);
+  corVerde = TCor($007A33);
+  corAzul = TCor($0033A0);
+
+function CaracteresPorPolegada(ADensidade: TDensidade): Double;
+function LinhasPorPolegada(AEntrelinha: TEntrelinha): Double;
+
+implementation
+
+function CaracteresPorPolegada(ADensidade: TDensidade): Double;
+begin
+  case ADensidade of
+    cpp12: Result := 12;
+    cpp15: Result := 15;
+    cpp17: Result := 120 / 7; // 17,14 cpp
+    cpp20: Result := 20;
+  else
+    Result := 10;
+  end;
+end;
+
+function LinhasPorPolegada(AEntrelinha: TEntrelinha): Double;
+begin
+  if AEntrelinha = lpp8 then
+    Result := 8
+  else
+    Result := 6;
+end;
+
+end.

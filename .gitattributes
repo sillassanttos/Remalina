@@ -1,0 +1,11 @@
+* text=auto
+
+*.pas   text eol=crlf
+*.dpr   text eol=crlf
+*.dproj text eol=crlf
+*.dfm   text eol=crlf
+*.cmd   text eol=crlf
+*.md    text
+
+*.png binary
+*.pdf binary

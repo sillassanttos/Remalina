@@ -1,0 +1,54 @@
+# Manutenção
+
+## Versões
+
+Versionamento semântico (`MAIOR.MENOR.CORREÇÃO`). Antes da 1.0, uma versão `0.x` pode mudar a API; o `CHANGELOG.md`
+precisa dizer o que quebrou.
+
+| Marco | Versão |
+|---|---|
+| Etapas 1 e 2 | 0.1.0 |
+| Etapas 3 e 4 | 0.2.0 e 0.3.0 |
+| Etapa 5 | 0.4.0 |
+| API estável | 1.0.0 |
+
+## Branches e commits
+
+- `main` guarda só o que foi validado. O trabalho acontece em branches com nome descritivo.
+- Um assunto por branch. Mensagens em português, dizendo o quê e por quê.
+- Cada mudança de comportamento leva teste, documentação e linha no `CHANGELOG.md`.
+
+## Publicar uma versão
+
+1. Cumprir o item 4 de [VALIDACAO.md](VALIDACAO.md).
+2. Mover o trecho "Não publicado" do `CHANGELOG.md` para a nova versão, com a data.
+3. Integrar na `main`, criar a etiqueta `vX.Y.Z` e a *release* no GitHub.
+
+## Integração contínua
+
+Não há GitHub Actions por enquanto: os executores hospedados pelo GitHub não têm o Delphi licenciado. Um executor
+próprio em repositório público permitiria que código de terceiros rodasse na máquina, então não é usado. A conferência
+é feita com o `compilar.cmd` antes de integrar qualquer mudança, inclusive as de terceiros, **depois de lê-las**.
+
+## Compatibilidade
+
+- Mínimo: Delphi 10.2 Tokyo. Win32 e Win64.
+- Não usar recursos de linguagem mais novos que o mínimo.
+- Units do núcleo não dependem de VCL nem de FMX.
+
+## Dependências
+
+- A biblioteca não tem dependências externas.
+- Os testes usam o DUnitX.
+- Ao acrescentar código de terceiros: conferir a licença, registrar origem e versão e manter o aviso de direitos.
+
+## Problemas relatados
+
+1. Reproduzir com um exemplo pequeno e dados fictícios.
+2. Escrever o teste que falha.
+3. Corrigir, atualizar o `CHANGELOG.md` e responder com a versão que traz a correção.
+
+## Mudanças fiscais
+
+Quando a biblioteca passar a desenhar DANFE, acompanhar as notas técnicas do Portal Nacional da NF-e e registrar no
+código e no `CHANGELOG.md` a versão atendida.
