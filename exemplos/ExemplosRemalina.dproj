@@ -47,6 +47,7 @@
         </DelphiCompile>
         <DCCReference Include="..\src\Remalina.Tipos.pas"/>
         <DCCReference Include="..\src\Remalina.Documento.pas"/>
+        <DCCReference Include="..\src\Remalina.Desenho.pas"/>
         <DCCReference Include="..\src\Remalina.Relatorio.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.PDF.pas"/>
         <DCCReference Include="Exemplos.Relatorios.pas"/>

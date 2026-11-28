@@ -7,7 +7,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, System.ZLib,
-  Remalina.Tipos, Remalina.Documento;
+  Remalina.Tipos, Remalina.Documento, Remalina.Desenho;
 
 type
   TExportadorPDF = class
@@ -19,7 +19,6 @@ type
     FConfig: TConfiguracaoPagina;
     FGeometria: TGeometria;
     FNumeros: TFormatSettings;
-    FWinAnsi: TEncoding;
     function Num(AValor: Double): string;
     function CorPDF(ACor: TCor): string;
     function TextoPDF(const ATexto: string): string;
@@ -30,22 +29,32 @@ type
     procedure EscreverObjeto(ANumero: Integer; const ACorpo: string);
     procedure EscreverConteudo(ANumero: Integer; const AConteudo: string);
     function ConteudoDaPagina(APagina: TPagina; ANumero, ATotal: Integer): string;
-    procedure DesenharTexto(ASaida: TStringBuilder; AComando: TComandoTexto;
-      ANumero, ATotal: Integer);
-    procedure DesenharTraco(ASaida: TStringBuilder; AComando: TComandoTraco);
-    procedure DesenharCaixa(ASaida: TStringBuilder; AComando: TComandoCaixa);
-    procedure DesenharPreenchimento(ASaida: TStringBuilder; AComando: TComandoPreenchimento);
-    function CentroX(AColuna: Integer): Double;
-    function CentroY(ALinha: Integer): Double;
   public
     constructor Create;
-    destructor Destroy; override;
     procedure Salvar(ADocumento: TDocumento; ADestino: TStream);
+    /// Grava em arquivo, criando a pasta se preciso. Gera em memória antes, para não
+    /// deixar arquivo pela metade se algo falhar.
+    procedure SalvarEmArquivo(ADocumento: TDocumento; const AArquivo: string);
     /// Comprime o conteúdo das páginas (ligado por padrão).
     property Comprimir: Boolean read FComprimir write FComprimir;
   end;
 
 implementation
+
+type
+  /// Traduz o desenho da página para os operadores do PDF.
+  TPintorPDF = class(TPintor)
+  private
+    FExportador: TExportadorPDF;
+    FSaida: TStringBuilder;
+  public
+    constructor Create(AExportador: TExportadorPDF; ASaida: TStringBuilder);
+    procedure Preencher(AX, AY, ALargura, AAltura: Double; ACor: TCor); override;
+    procedure PrepararTraco(AEspessura: Double; ACor: TCor); override;
+    procedure Segmento(AX1, AY1, AX2, AY2: Double); override;
+    procedure Contorno(AX, AY, ALargura, AAltura: Double); override;
+    procedure Escrever(const ATexto: TTextoDesenhado); override;
+  end;
 
 const
   ObjetoCatalogo = 1;
@@ -55,8 +64,6 @@ const
   PrimeiroObjetoDePagina = 8;
   Fontes: array[0..3] of string = ('Courier', 'Courier-Bold', 'Courier-Oblique',
     'Courier-BoldOblique');
-  EspessuraTraco = 0.6;
-  AfastamentoDuplo = 1.0;
   /// Largura de um caractere Courier em relação ao tamanho da fonte.
   ProporcaoCourier = 0.6;
 
@@ -66,13 +73,6 @@ begin
   FComprimir := True;
   FNumeros := TFormatSettings.Create;
   FNumeros.DecimalSeparator := '.';
-  FWinAnsi := TEncoding.GetEncoding(1252);
-end;
-
-destructor TExportadorPDF.Destroy;
-begin
-  FWinAnsi.Free;
-  inherited;
 end;
 
 function TExportadorPDF.Num(AValor: Double): string;
@@ -94,7 +94,7 @@ begin
   Saida := TStringBuilder.Create;
   try
     Saida.Append('(');
-    for B in FWinAnsi.GetBytes(ATexto) do
+    for B in CodificarWinAnsi(ATexto) do
       if (B = Ord('(')) or (B = Ord(')')) or (B = Ord('\')) then
         Saida.Append('\').Append(Char(B))
       else if (B < 32) or (B > 126) then
@@ -176,119 +176,68 @@ begin
   Escrever(#10'endstream'#10'endobj'#10);
 end;
 
-// As coordenadas abaixo são da grade: X cresce para a direita e Y para baixo.
+// O desenho chega em coordenadas da grade: X cresce para a direita e Y para baixo.
 // No arquivo, Y é gravado negativo porque a origem foi levada ao topo da grade.
 
-function TExportadorPDF.CentroX(AColuna: Integer): Double;
+constructor TPintorPDF.Create(AExportador: TExportadorPDF; ASaida: TStringBuilder);
 begin
-  Result := (AColuna - 0.5) * FGeometria.LarguraColuna;
+  inherited Create;
+  FExportador := AExportador;
+  FSaida := ASaida;
 end;
 
-function TExportadorPDF.CentroY(ALinha: Integer): Double;
+procedure TPintorPDF.Preencher(AX, AY, ALargura, AAltura: Double; ACor: TCor);
 begin
-  Result := (ALinha - 0.5) * FGeometria.AlturaLinha;
-end;
-
-procedure TExportadorPDF.DesenharTexto(ASaida: TStringBuilder; AComando: TComandoTexto;
-  ANumero, ATotal: Integer);
-var
-  Conteudo: string;
-  Fonte: Integer;
-  Tamanho, Avanco, Escala, X, Base: Double;
-begin
-  Conteudo := ResolverTexto(AComando.Texto, ANumero, ATotal);
-  if Conteudo = '' then
-    Exit;
-
-  Fonte := Ord(esNegrito in AComando.Estilos) + 2 * Ord(esItalico in AComando.Estilos);
-  if FConfig.Entrelinha = lpp8 then
-    Tamanho := 8.5
-  else
-    Tamanho := 11;
-  // Largura real de cada caractere, obtida pela escala horizontal da fonte.
-  Avanco := LarguraEmColunas(' ', AComando.Estilos, FConfig) * FGeometria.LarguraColuna;
-  Escala := Avanco / (ProporcaoCourier * Tamanho) * 100;
-  X := (ColunaInicial(AComando, Conteudo, FConfig) - 1) * FGeometria.LarguraColuna;
-  Base := (AComando.Linha - 1) * FGeometria.AlturaLinha + 0.75 * FGeometria.AlturaLinha;
-
-  ASaida.Append('BT /F').Append(Fonte + 1).Append(' ').Append(Num(Tamanho)).Append(' Tf ')
-    .Append(Num(Escala)).Append(' Tz ').Append(CorPDF(AComando.Cor)).Append(' rg 1 0 0 1 ')
-    .Append(Num(X)).Append(' ').Append(Num(-Base)).Append(' Tm ')
-    .Append(TextoPDF(Conteudo)).Append(' Tj ET'#10);
-
-  if esSublinhado in AComando.Estilos then
-    ASaida.Append(CorPDF(AComando.Cor)).Append(' rg ').Append(Num(X)).Append(' ')
-      .Append(Num(-(Base + 1.8))).Append(' ').Append(Num(Avanco * Length(Conteudo)))
-      .Append(' 0.6 re f'#10);
-end;
-
-procedure TExportadorPDF.DesenharTraco(ASaida: TStringBuilder; AComando: TComandoTraco);
-
-  procedure Segmento(ADeslocX, ADeslocY: Double);
-  begin
-    ASaida.Append(Num(CentroX(AComando.Coluna1) + ADeslocX)).Append(' ')
-      .Append(Num(-(CentroY(AComando.Linha1) + ADeslocY))).Append(' m ')
-      .Append(Num(CentroX(AComando.Coluna2) + ADeslocX)).Append(' ')
-      .Append(Num(-(CentroY(AComando.Linha2) + ADeslocY))).Append(' l S'#10);
-  end;
-
-begin
-  ASaida.Append(CorPDF(AComando.Cor)).Append(' RG ').Append(Num(EspessuraTraco)).Append(' w'#10);
-  if AComando.Traco = trSimples then
-    Segmento(0, 0)
-  else if AComando.Linha1 = AComando.Linha2 then
-  begin
-    Segmento(0, -AfastamentoDuplo);
-    Segmento(0, AfastamentoDuplo);
-  end
-  else
-  begin
-    Segmento(-AfastamentoDuplo, 0);
-    Segmento(AfastamentoDuplo, 0);
-  end;
-end;
-
-procedure TExportadorPDF.DesenharCaixa(ASaida: TStringBuilder; AComando: TComandoCaixa);
-
-  procedure Retangulo(AFolga: Double);
-  var
-    Esquerda, Topo, Largura, Altura: Double;
-  begin
-    Esquerda := CentroX(AComando.Coluna1) - AFolga;
-    Topo := CentroY(AComando.Linha1) - AFolga;
-    Largura := CentroX(AComando.Coluna2) - CentroX(AComando.Coluna1) + 2 * AFolga;
-    Altura := CentroY(AComando.Linha2) - CentroY(AComando.Linha1) + 2 * AFolga;
-    ASaida.Append(Num(Esquerda)).Append(' ').Append(Num(-(Topo + Altura))).Append(' ')
-      .Append(Num(Largura)).Append(' ').Append(Num(Altura)).Append(' re S'#10);
-  end;
-
-begin
-  ASaida.Append(CorPDF(AComando.Cor)).Append(' RG ').Append(Num(EspessuraTraco)).Append(' w'#10);
-  if AComando.Traco = trSimples then
-    Retangulo(0)
-  else
-  begin
-    Retangulo(-AfastamentoDuplo);
-    Retangulo(AfastamentoDuplo);
-  end;
-end;
-
-procedure TExportadorPDF.DesenharPreenchimento(ASaida: TStringBuilder;
-  AComando: TComandoPreenchimento);
-begin
-  ASaida.Append(CorPDF(AComando.Cor)).Append(' rg ')
-    .Append(Num((AComando.Coluna1 - 1) * FGeometria.LarguraColuna)).Append(' ')
-    .Append(Num(-AComando.Linha2 * FGeometria.AlturaLinha)).Append(' ')
-    .Append(Num((AComando.Coluna2 - AComando.Coluna1 + 1) * FGeometria.LarguraColuna)).Append(' ')
-    .Append(Num((AComando.Linha2 - AComando.Linha1 + 1) * FGeometria.AlturaLinha))
+  FSaida.Append(FExportador.CorPDF(ACor)).Append(' rg ')
+    .Append(FExportador.Num(AX)).Append(' ')
+    .Append(FExportador.Num(-(AY + AAltura))).Append(' ')
+    .Append(FExportador.Num(ALargura)).Append(' ')
+    .Append(FExportador.Num(AAltura))
     .Append(' re f'#10);
+end;
+
+procedure TPintorPDF.PrepararTraco(AEspessura: Double; ACor: TCor);
+begin
+  FSaida.Append(FExportador.CorPDF(ACor)).Append(' RG ')
+    .Append(FExportador.Num(AEspessura)).Append(' w'#10);
+end;
+
+procedure TPintorPDF.Segmento(AX1, AY1, AX2, AY2: Double);
+begin
+  FSaida.Append(FExportador.Num(AX1)).Append(' ').Append(FExportador.Num(-AY1)).Append(' m ')
+    .Append(FExportador.Num(AX2)).Append(' ').Append(FExportador.Num(-AY2)).Append(' l S'#10);
+end;
+
+procedure TPintorPDF.Contorno(AX, AY, ALargura, AAltura: Double);
+begin
+  FSaida.Append(FExportador.Num(AX)).Append(' ').Append(FExportador.Num(-(AY + AAltura)))
+    .Append(' ').Append(FExportador.Num(ALargura)).Append(' ')
+    .Append(FExportador.Num(AAltura)).Append(' re S'#10);
+end;
+
+procedure TPintorPDF.Escrever(const ATexto: TTextoDesenhado);
+var
+  Fonte: Integer;
+  Escala: Double;
+begin
+  Fonte := Ord(esNegrito in ATexto.Estilos) + 2 * Ord(esItalico in ATexto.Estilos);
+  // Largura real de cada caractere, obtida pela escala horizontal da fonte.
+  Escala := ATexto.Avanco / (ProporcaoCourier * ATexto.Tamanho) * 100;
+
+  FSaida.Append('BT /F').Append(Fonte + 1).Append(' ').Append(FExportador.Num(ATexto.Tamanho))
+    .Append(' Tf ').Append(FExportador.Num(Escala)).Append(' Tz ')
+    .Append(FExportador.CorPDF(ATexto.Cor)).Append(' rg 1 0 0 1 ')
+    .Append(FExportador.Num(ATexto.X)).Append(' ')
+    .Append(FExportador.Num(-ATexto.LinhaBase)).Append(' Tm ')
+    .Append(FExportador.TextoPDF(ATexto.Texto)).Append(' Tj ET'#10);
 end;
 
 function TExportadorPDF.ConteudoDaPagina(APagina: TPagina; ANumero, ATotal: Integer): string;
 var
   Saida: TStringBuilder;
-  Comando: TComando;
+  Pintor: TPintorPDF;
 begin
+  Pintor := nil;
   Saida := TStringBuilder.Create;
   try
     Saida.Append('q ').Append(Num(FGeometria.Escala)).Append(' 0 0 ')
@@ -296,22 +245,13 @@ begin
       .Append(' ').Append(Num(FGeometria.AlturaPagina - FGeometria.MargemSuperior))
       .Append(' cm'#10);
 
-    // Fundos primeiro, para não encobrirem textos e linhas.
-    for Comando in APagina.Comandos do
-      if Comando is TComandoPreenchimento then
-        DesenharPreenchimento(Saida, TComandoPreenchimento(Comando));
-
-    for Comando in APagina.Comandos do
-      if Comando is TComandoTexto then
-        DesenharTexto(Saida, TComandoTexto(Comando), ANumero, ATotal)
-      else if Comando is TComandoTraco then
-        DesenharTraco(Saida, TComandoTraco(Comando))
-      else if Comando is TComandoCaixa then
-        DesenharCaixa(Saida, TComandoCaixa(Comando));
+    Pintor := TPintorPDF.Create(Self, Saida);
+    DesenharPagina(APagina, FConfig, FGeometria, ANumero, ATotal, Pintor);
 
     Saida.Append('Q'#10);
     Result := Saida.ToString;
   finally
+    Pintor.Free;
     Saida.Free;
   end;
 end;
@@ -322,9 +262,8 @@ var
   Filhas, Recursos, Caixa: string;
   PosicaoXref: Int64;
 begin
+  ADocumento.ExigirPaginas;
   Total := ADocumento.Paginas.Count;
-  if Total = 0 then
-    raise ERemalina.Create('O documento não tem páginas.');
 
   FDestino := ADestino;
   FInicio := ADestino.Position;
@@ -373,6 +312,23 @@ begin
     Escrever(Format('%.10d 00000 n '#10, [FPosicoes[I]]));
   Escrever('trailer'#10'<< /Size ' + IntToStr(Objetos) + ' /Root 1 0 R /Info 3 0 R >>'#10 +
     'startxref'#10 + IntToStr(PosicaoXref) + #10'%%EOF'#10);
+end;
+
+procedure TExportadorPDF.SalvarEmArquivo(ADocumento: TDocumento; const AArquivo: string);
+var
+  Memoria: TMemoryStream;
+  Pasta: string;
+begin
+  Memoria := TMemoryStream.Create;
+  try
+    Salvar(ADocumento, Memoria);
+    Pasta := ExtractFilePath(ExpandFileName(AArquivo));
+    if not ForceDirectories(Pasta) then
+      raise ERemalina.CreateFmt('Não foi possível criar a pasta "%s".', [Pasta]);
+    Memoria.SaveToFile(AArquivo);
+  finally
+    Memoria.Free;
+  end;
 end;
 
 end.

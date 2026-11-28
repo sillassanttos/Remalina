@@ -10,13 +10,16 @@
 .\compilar.cmd Release
 ```
 
-O script gera os exemplos e compila e roda os testes em Win32 e Win64. Qualquer falha encerra com erro. Para validar,
-o código de saída precisa ser **0**; o código 2 significa que os testes não rodaram (veja o README sobre o DUnitX).
+O script gera os exemplos, compila o exemplo com janela e compila e roda os testes em Win32 e Win64. Qualquer falha
+encerra com erro. Para validar, o código de saída precisa ser **0**; o código 2 significa que os testes não rodaram
+(veja o README sobre o DUnitX). Os testes não abrem janelas.
 
 | Conjunto | O que garante |
 |---|---|
 | `testes/Testes.Relatorio.pas` | Regras da grade, cortes, eventos, alinhamento e medidas da página |
 | `testes/Testes.PDF.pas` | Estrutura do arquivo, referências internas, acentos, compressão e saída determinística |
+| `testes/Testes.Desenho.pas` | Regras comuns de desenho e o desenho em pixels, em um bitmap na memória |
+| `testes/Testes.Preview.pas` | Navegação, zoom, ajustes, rolagem e nome do arquivo sugerido |
 
 Toda correção de defeito começa por um teste que falha.
 
@@ -30,18 +33,43 @@ Abra os PDFs de `exemplos\saida\` em pelo menos um leitor de PDF e no navegador,
 - [ ] `estilos.pdf`: cinco densidades, estilos, três alinhamentos e traços duplos
 - [ ] Acentos corretos em todos
 
+Na pré-visualização (`PreVisualizacaoRemalina.exe`), comparando cada relatório com o PDF dele:
+
+- [ ] Mesmas posições, estilos, cores, fundos, linhas e quantidade de páginas, em "Página inteira" e em 100%
+- [ ] Botões de navegação desabilitados nas pontas; número fora do intervalo leva à primeira ou à última página
+- [ ] Zoom pelos botões e pelo teclado; "Largura" e "Página inteira" acompanham o tamanho da janela
+- [ ] Rolagem pelas barras, pela roda e pelo teclado
+- [ ] O PDF salvo pela janela é igual ao gerado pelo exemplo
+- [ ] Nada é enviado à impressora
+
 ## 3. Por etapa futura
 
 | Etapa | Conferência |
 |---|---|
-| Pré-visualização | Comparar a tela com o PDF do mesmo relatório |
 | HTML | Abrir em dois navegadores e imprimir em PDF pelo navegador |
 | Códigos de barras e QR | Ler com celular ou leitor físico, na tela e no papel |
 | Térmica | Imprimir o cupom e conferir largura, corte e acentos |
 | Matricial | Comparar os bytes com arquivos de referência; no papel, quando houver o aparelho |
 | NFC-e e NF-e | Somente XML de homologação ou fictício; nunca nota real no repositório |
 
-## 4. Antes de publicar uma versão
+## 4. Situação da pré-visualização (etapa 2)
+
+Conferido em 28/11/2026, no Delphi 10.2, com a tela do Windows em 96 pontos por polegada (escala de 100%). A janela foi
+operada por mensagens do Windows, sem mouse e teclado reais.
+
+- As seis páginas dos quatro exemplos, em "Página inteira" (zoom de 83% nas páginas A4), e a primeira de cada um em
+  100% foram comparadas com o PDF aberto pelo leitor do próprio Windows, no mesmo tamanho em pixels: todo traço de um
+  lado tem correspondente no outro a no máximo 1 pixel. Em 100%, nas páginas A4, só a parte visível na tela foi
+  comparada.
+- Navegação, zoom, atalhos, rolagem por mensagens, `Esc`, tamanho mínimo e gravação do PDF (idêntico byte a byte ao do
+  exemplo) funcionaram. A versão Win64 foi aberta e percorrida sem erro.
+- Os PDFs dos exemplos continuam idênticos aos da etapa 1.
+
+**Não verificado:** outras escalas de tela (125%, 150%) e troca de monitor com escalas diferentes; mouse e teclado
+reais, inclusive arrastar a barra de rolagem; uso em programa de console; janela aberta sem ser modal; formulários com
+milhares de linhas; Delphi mais novo que o 10.2; comparação com outros leitores de PDF.
+
+## 5. Antes de publicar uma versão
 
 - [ ] `compilar.cmd` sem erros nem avisos novos, em Debug e Release
 - [ ] Conferência visual feita

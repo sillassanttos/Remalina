@@ -33,7 +33,7 @@ Combinações comuns:
 2. `ConfigurarPagina` (opcional, antes de `Iniciar`)
 3. `Iniciar` abre a primeira página
 4. Comandos de desenho; `NovaPagina` quando precisar
-5. `ExportarPDF` ou `SalvarPDF` (chamam `Finalizar` sozinhos)
+5. `ExportarPDF`, `SalvarPDF` ou `PreVisualizar` (chamam `Finalizar` sozinhos)
 6. `Free`
 
 `Iniciar` pode ser chamado de novo para montar outro relatório com o mesmo objeto.
@@ -83,6 +83,49 @@ Rel.AoEncerrarPagina := Rodape;
 
 A quebra de página é decisão do seu código: controle a linha atual e chame `NovaPagina`.
 
+## Pré-visualização
+
+Disponível para programas VCL, na unit `Remalina.Preview`. A janela é criada por código: não há pacote nem componente
+para instalar.
+
+```pascal
+uses
+  Remalina.Relatorio, Remalina.Preview;
+
+// ... depois de montar o relatório:
+PreVisualizar(Rel);
+```
+
+`PreVisualizar` finaliza o relatório, abre a janela e só volta quando ela é fechada. Há uma versão que recebe um
+`TDocumento`. Depois dela o relatório continua disponível, por exemplo para `ExportarPDF`.
+
+| Ação | Botão | Teclado e mouse |
+|---|---|---|
+| Primeira e última página | `«` `»` | `Home` e `End` |
+| Página anterior e próxima | `‹` `›` | `Ctrl+Page Up` e `Ctrl+Page Down` |
+| Ir para uma página | campo "Página" | digite o número e tecle `Enter` |
+| Diminuir e aumentar o zoom (10% a 400%) | `−` `+` | `Ctrl+menos`, `Ctrl+mais` ou `Ctrl+roda do mouse` |
+| Tamanho real | `100%` | `Ctrl+1` |
+| Largura da página | `Largura` | `Ctrl+2` |
+| Página inteira (como a janela abre) | `Página inteira` | `Ctrl+0` |
+| Rolar | barras de rolagem | roda do mouse (`Shift` rola na horizontal), setas |
+| Rolar uma tela e passar de página | | `Page Up` e `Page Down` |
+| Salvar em PDF | `Salvar PDF...` | `Ctrl+S` |
+| Fechar | | `Esc` |
+
+Os modos "Largura" e "Página inteira" se ajustam de novo quando a janela muda de tamanho. O PDF salvo pela janela é
+igual ao de `ExportarPDF`. **Não há impressão**: ela está prevista no [roteiro](ROTEIRO.md).
+
+### Tela e PDF
+
+As duas saídas leem o mesmo documento e seguem as mesmas regras de desenho (`Remalina.Desenho`). Pequenas diferenças
+são esperadas:
+
+- a tela usa a fonte Courier New do Windows, com as mesmas larguras da Courier do PDF;
+- a tela alinha textos e linhas a pixels inteiros, então com pouco zoom o espaçamento entre letras pode parecer
+  irregular;
+- com zoom baixo, as duas linhas do traço duplo são afastadas o suficiente para continuarem separadas.
+
 ## Quando algo não cabe
 
 | Situação | Comportamento |
@@ -97,4 +140,15 @@ para eles.
 ## Caracteres
 
 O PDF usa a fonte Courier com a codificação WinAnsi (Windows-1252), que cobre o português. Caracteres fora dela não
-aparecem corretamente.
+aparecem corretamente. A pré-visualização aplica a mesma conversão, para mostrar o que vai para o PDF.
+
+## Organização das units
+
+| Unit | Conteúdo | Depende de |
+|---|---|---|
+| `Remalina.Tipos`, `Remalina.Documento`, `Remalina.Relatorio` | Tipos, documento e API `TRemalina` | RTL |
+| `Remalina.Desenho` | Regras de desenho comuns às saídas | RTL |
+| `Remalina.Saida.PDF` | Gerador de PDF | RTL |
+| `Remalina.Preview.Calculos` | Zoom, navegação e rolagem | RTL |
+| `Remalina.Saida.GDI` | Desenho de uma página em um `HDC` | API do Windows |
+| `Remalina.Preview` | Janela de pré-visualização | VCL |

@@ -1,0 +1,263 @@
+﻿/// Desenha uma página do documento em um contexto de dispositivo (HDC) do Windows.
+/// Usada pela pré-visualização. Não depende de VCL e não imprime nada por conta própria.
+unit Remalina.Saida.GDI;
+
+interface
+
+uses
+  Winapi.Windows, System.SysUtils, System.Types, System.Math,
+  Remalina.Tipos, Remalina.Documento, Remalina.Desenho;
+
+/// Pinta o papel em branco e o conteúdo da página, com o canto superior esquerdo em
+/// (AEsquerda, ATopo). Nada é desenhado fora da página. AIndice começa em 0.
+/// O contexto precisa estar sem transformações: uma unidade igual a um pixel.
+procedure DesenharPaginaGDI(ADC: HDC; ADocumento: TDocumento; AIndice, AEsquerda, ATopo: Integer;
+  APixelsPorPonto: Double);
+
+implementation
+
+const
+  /// Fonte do Windows com as mesmas larguras da Courier do PDF.
+  NomeDaFonte = 'Courier New';
+  /// Subdivisões do ponto usadas para posicionar o texto com precisão.
+  Subdivisoes = 100;
+
+type
+  TPintorGDI = class(TPintor)
+  private
+    FDC: HDC;
+    /// Pixel onde começa a grade.
+    FOrigemX: Double;
+    FOrigemY: Double;
+    /// Pixels por ponto da grade, já com a redução do papel.
+    FEscala: Double;
+    FEspessura: Integer;
+    FCorTraco: TCor;
+    function PixelX(AX: Double): Double;
+    function PixelY(AY: Double): Double;
+    procedure Retangulo(AEsquerda, ATopo, ADireita, ABase: Integer; ACor: TCor);
+  public
+    constructor Create(ADC: HDC; AOrigemX, AOrigemY, AEscala: Double);
+    procedure Preencher(AX, AY, ALargura, AAltura: Double; ACor: TCor); override;
+    procedure PrepararTraco(AEspessura: Double; ACor: TCor); override;
+    procedure Segmento(AX1, AY1, AX2, AY2: Double); override;
+    procedure Contorno(AX, AY, ALargura, AAltura: Double); override;
+    procedure Escrever(const ATexto: TTextoDesenhado); override;
+    function MenorAfastamento: Double; override;
+  end;
+
+function CorGDI(ACor: TCor): COLORREF;
+begin
+  // $RRGGBB para $BBGGRR.
+  Result := RGB((ACor shr 16) and $FF, (ACor shr 8) and $FF, ACor and $FF);
+end;
+
+constructor TPintorGDI.Create(ADC: HDC; AOrigemX, AOrigemY, AEscala: Double);
+begin
+  inherited Create;
+  FDC := ADC;
+  FOrigemX := AOrigemX;
+  FOrigemY := AOrigemY;
+  FEscala := AEscala;
+  FEspessura := 1;
+end;
+
+function TPintorGDI.PixelX(AX: Double): Double;
+begin
+  Result := FOrigemX + AX * FEscala;
+end;
+
+function TPintorGDI.PixelY(AY: Double): Double;
+begin
+  Result := FOrigemY + AY * FEscala;
+end;
+
+procedure TPintorGDI.Retangulo(AEsquerda, ATopo, ADireita, ABase: Integer; ACor: TCor);
+var
+  Area: TRect;
+begin
+  Area := Rect(AEsquerda, ATopo, ADireita, ABase);
+  SetDCBrushColor(FDC, CorGDI(ACor));
+  FillRect(FDC, Area, GetStockObject(DC_BRUSH));
+end;
+
+procedure TPintorGDI.Preencher(AX, AY, ALargura, AAltura: Double; ACor: TCor);
+var
+  Esquerda, Topo: Integer;
+begin
+  Esquerda := Round(PixelX(AX));
+  Topo := Round(PixelY(AY));
+  // Pelo menos um pixel: o sublinhado não pode sumir com o zoom pequeno.
+  Retangulo(Esquerda, Topo, Max(Esquerda + 1, Round(PixelX(AX + ALargura))),
+    Max(Topo + 1, Round(PixelY(AY + AAltura))), ACor);
+end;
+
+procedure TPintorGDI.PrepararTraco(AEspessura: Double; ACor: TCor);
+begin
+  FEspessura := Max(1, Round(AEspessura * FEscala));
+  FCorTraco := ACor;
+end;
+
+function TPintorGDI.MenorAfastamento: Double;
+const
+  /// Abaixo disto a página é uma miniatura, e separar as linhas distorceria o desenho.
+  EscalaMinima = 0.5;
+begin
+  // Um pixel para cada lado do centro deixa um pixel de papel entre as duas linhas.
+  if FEscala >= EscalaMinima then
+    Result := 1 / FEscala
+  else
+    Result := 0;
+end;
+
+// As linhas retas são faixas de FEspessura pixels centradas na coordenada. Assim elas
+// ficam nítidas e se encontram sem falhas em qualquer zoom.
+
+procedure TPintorGDI.Segmento(AX1, AY1, AX2, AY2: Double);
+var
+  Esquerda, Topo, Direita, Base: Integer;
+  Caneta, Anterior: HGDIOBJ;
+begin
+  // Como no PDF, uma linha sem comprimento não aparece.
+  if SameValue(AX1, AX2) and SameValue(AY1, AY2) then
+    Exit;
+
+  if SameValue(AX1, AX2) or SameValue(AY1, AY2) then
+  begin
+    Esquerda := Round(PixelX(Min(AX1, AX2)) - FEspessura / 2);
+    Topo := Round(PixelY(Min(AY1, AY2)) - FEspessura / 2);
+    Direita := Round(PixelX(Max(AX1, AX2)) - FEspessura / 2) + FEspessura;
+    Base := Round(PixelY(Max(AY1, AY2)) - FEspessura / 2) + FEspessura;
+    Retangulo(Esquerda, Topo, Direita, Base, FCorTraco);
+  end
+  else
+  begin
+    Caneta := CreatePen(PS_SOLID, FEspessura, CorGDI(FCorTraco));
+    Anterior := SelectObject(FDC, Caneta);
+    try
+      MoveToEx(FDC, Round(PixelX(AX1)), Round(PixelY(AY1)), nil);
+      LineTo(FDC, Round(PixelX(AX2)), Round(PixelY(AY2)));
+    finally
+      SelectObject(FDC, Anterior);
+      DeleteObject(Caneta);
+    end;
+  end;
+end;
+
+procedure TPintorGDI.Contorno(AX, AY, ALargura, AAltura: Double);
+var
+  Esquerda, Topo, Direita, Base: Integer;
+begin
+  Esquerda := Round(PixelX(Min(AX, AX + ALargura)) - FEspessura / 2);
+  Topo := Round(PixelY(Min(AY, AY + AAltura)) - FEspessura / 2);
+  Direita := Round(PixelX(Max(AX, AX + ALargura)) - FEspessura / 2);
+  Base := Round(PixelY(Max(AY, AY + AAltura)) - FEspessura / 2);
+
+  Retangulo(Esquerda, Topo, Direita + FEspessura, Topo + FEspessura, FCorTraco);
+  Retangulo(Esquerda, Base, Direita + FEspessura, Base + FEspessura, FCorTraco);
+  Retangulo(Esquerda, Topo, Esquerda + FEspessura, Base + FEspessura, FCorTraco);
+  Retangulo(Direita, Topo, Direita + FEspessura, Base + FEspessura, FCorTraco);
+end;
+
+procedure TPintorGDI.Escrever(const ATexto: TTextoDesenhado);
+var
+  Conteudo: string;
+  Fonte: TLogFont;
+  Alca, Anterior: HGDIOBJ;
+  Transformacao: TXForm;
+  Avancos: TArray<Integer>;
+  Estado, I: Integer;
+begin
+  Conteudo := TextoVisivel(ATexto.Texto);
+  if Conteudo = '' then
+    Exit;
+
+  // Posição exata de cada caractere, sem acumular arredondamentos.
+  SetLength(Avancos, Length(Conteudo));
+  for I := 0 to High(Avancos) do
+    Avancos[I] := Round((I + 1) * ATexto.Avanco * Subdivisoes) -
+      Round(I * ATexto.Avanco * Subdivisoes);
+
+  FillChar(Fonte, SizeOf(Fonte), 0);
+  // Altura negativa: é o tamanho da fonte, como no PDF.
+  Fonte.lfHeight := -Round(ATexto.Tamanho * Subdivisoes);
+  // Na fonte de largura fixa, a largura média é a de cada caractere.
+  Fonte.lfWidth := Max(1, Round(ATexto.Avanco * Subdivisoes));
+  if esNegrito in ATexto.Estilos then
+    Fonte.lfWeight := FW_BOLD
+  else
+    Fonte.lfWeight := FW_NORMAL;
+  Fonte.lfItalic := Ord(esItalico in ATexto.Estilos);
+  Fonte.lfCharSet := DEFAULT_CHARSET;
+  Fonte.lfOutPrecision := OUT_TT_ONLY_PRECIS;
+  Fonte.lfQuality := CLEARTYPE_QUALITY;
+  Fonte.lfPitchAndFamily := FIXED_PITCH or FF_MODERN;
+  StrPLCopy(Fonte.lfFaceName, NomeDaFonte, High(Fonte.lfFaceName));
+
+  Transformacao.eM11 := FEscala / Subdivisoes;
+  Transformacao.eM12 := 0;
+  Transformacao.eM21 := 0;
+  Transformacao.eM22 := FEscala / Subdivisoes;
+  Transformacao.eDx := FOrigemX;
+  Transformacao.eDy := FOrigemY;
+
+  Alca := CreateFontIndirect(Fonte);
+  if Alca = 0 then
+    RaiseLastOSError;
+  try
+    Estado := SaveDC(FDC);
+    try
+      SetGraphicsMode(FDC, GM_ADVANCED);
+      SetWorldTransform(FDC, Transformacao);
+      Anterior := SelectObject(FDC, Alca);
+      try
+        SetTextAlign(FDC, TA_LEFT or TA_BASELINE or TA_NOUPDATECP);
+        SetBkMode(FDC, TRANSPARENT);
+        SetTextColor(FDC, CorGDI(ATexto.Cor));
+        ExtTextOut(FDC, Round(ATexto.X * Subdivisoes), Round(ATexto.LinhaBase * Subdivisoes), 0,
+          nil, PChar(Conteudo), Length(Conteudo), @Avancos[0]);
+      finally
+        SelectObject(FDC, Anterior);
+        // Volta ao normal antes de restaurar o contexto.
+        Transformacao.eM11 := 1;
+        Transformacao.eM22 := 1;
+        Transformacao.eDx := 0;
+        Transformacao.eDy := 0;
+        SetWorldTransform(FDC, Transformacao);
+        SetGraphicsMode(FDC, GM_COMPATIBLE);
+      end;
+    finally
+      RestoreDC(FDC, Estado);
+    end;
+  finally
+    DeleteObject(Alca);
+  end;
+end;
+
+procedure DesenharPaginaGDI(ADC: HDC; ADocumento: TDocumento; AIndice, AEsquerda, ATopo: Integer;
+  APixelsPorPonto: Double);
+var
+  Geometria: TGeometria;
+  Tamanho: TSize;
+  Pintor: TPintorGDI;
+  Estado: Integer;
+begin
+  Geometria := CalcularGeometria(ADocumento.Configuracao);
+  Tamanho := PaginaEmPixels(Geometria, APixelsPorPonto);
+
+  Pintor := nil;
+  Estado := SaveDC(ADC);
+  try
+    IntersectClipRect(ADC, AEsquerda, ATopo, AEsquerda + Tamanho.cx, ATopo + Tamanho.cy);
+    Pintor := TPintorGDI.Create(ADC, AEsquerda + Geometria.MargemEsquerda * APixelsPorPonto,
+      ATopo + Geometria.MargemSuperior * APixelsPorPonto, Geometria.Escala * APixelsPorPonto);
+    Pintor.Retangulo(AEsquerda, ATopo, AEsquerda + Tamanho.cx, ATopo + Tamanho.cy, corBranco);
+    DesenharPagina(ADocumento.Paginas[AIndice], ADocumento.Configuracao, Geometria, AIndice + 1,
+      ADocumento.Paginas.Count, Pintor);
+  finally
+    Pintor.Free;
+    RestoreDC(ADC, Estado);
+  end;
+end;
+
+end.

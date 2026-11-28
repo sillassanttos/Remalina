@@ -1,5 +1,5 @@
 ﻿/// Modelo neutro do relatório: páginas e comandos de desenho.
-/// Não depende de VCL. Todas as saídas (PDF e, no futuro, HTML, tela e impressora) leem este modelo.
+/// Não depende de VCL. Todas as saídas (PDF, tela e, no futuro, HTML e impressora) leem este modelo.
 unit Remalina.Documento;
 
 interface
@@ -98,6 +98,8 @@ type
     constructor Create;
     destructor Destroy; override;
     function NovaPagina: TPagina;
+    /// Gera erro se não houver o que mostrar ou gravar.
+    procedure ExigirPaginas;
     property Paginas: TObjectList<TPagina> read FPaginas;
   end;
 
@@ -169,6 +171,12 @@ function TDocumento.NovaPagina: TPagina;
 begin
   Result := TPagina.Create;
   FPaginas.Add(Result);
+end;
+
+procedure TDocumento.ExigirPaginas;
+begin
+  if FPaginas.Count = 0 then
+    raise ERemalina.Create('O documento não tem páginas.');
 end;
 
 function CalcularGeometria(const AConfiguracao: TConfiguracaoPagina): TGeometria;

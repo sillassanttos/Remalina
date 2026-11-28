@@ -49,10 +49,15 @@
         </DelphiCompile>
         <DCCReference Include="..\src\Remalina.Tipos.pas"/>
         <DCCReference Include="..\src\Remalina.Documento.pas"/>
+        <DCCReference Include="..\src\Remalina.Desenho.pas"/>
+        <DCCReference Include="..\src\Remalina.Saida.GDI.pas"/>
+        <DCCReference Include="..\src\Remalina.Preview.Calculos.pas"/>
         <DCCReference Include="..\src\Remalina.Relatorio.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.PDF.pas"/>
         <DCCReference Include="Testes.Relatorio.pas"/>
         <DCCReference Include="Testes.PDF.pas"/>
+        <DCCReference Include="Testes.Desenho.pas"/>
+        <DCCReference Include="Testes.Preview.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

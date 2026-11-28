@@ -6,6 +6,7 @@ uses
   System.SysUtils,
   Remalina.Tipos in '..\src\Remalina.Tipos.pas',
   Remalina.Documento in '..\src\Remalina.Documento.pas',
+  Remalina.Desenho in '..\src\Remalina.Desenho.pas',
   Remalina.Relatorio in '..\src\Remalina.Relatorio.pas',
   Remalina.Saida.PDF in '..\src\Remalina.Saida.PDF.pas',
   Exemplos.Relatorios in 'Exemplos.Relatorios.pas';

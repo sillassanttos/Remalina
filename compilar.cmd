@@ -1,5 +1,6 @@
 @echo off
-rem Gera os PDFs de exemplo e compila e roda os testes em Win32 e Win64.
+rem Gera os PDFs de exemplo, compila o exemplo com janela (sem abrir) e compila e
+rem roda os testes em Win32 e Win64.
 rem Uso: compilar.cmd [Debug|Release]
 rem Saida: 0 = tudo certo; 1 = falha; 2 = exemplos gerados, mas testes nao executados.
 rem Ajustes da sua maquina (opcionais) vao em local\ambiente.cmd; veja ambiente.exemplo.cmd.
@@ -15,6 +16,11 @@ call "%BDS_BIN%\rsvars.bat"
 echo === Exemplos
 msbuild exemplos\ExemplosRemalina.dproj /t:Build /p:Config=%CONFIG% /p:Platform=Win32 /v:minimal /nologo || goto falha
 "bin\Win32\%CONFIG%\ExemplosRemalina.exe" exemplos\saida || goto falha
+
+for %%P in (Win32 Win64) do (
+  echo === Exemplo com janela %%P %CONFIG%
+  msbuild exemplos\PreVisualizacaoRemalina.dproj /t:Build /p:Config=%CONFIG% /p:Platform=%%P /v:minimal /nologo || goto falha
+)
 
 rem Alguns Delphi (como o 10.2) nao trazem o DUnitX para Win32: ai sao necessarios os fontes.
 if not "%DUNITX%"=="" goto testes
