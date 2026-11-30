@@ -1,5 +1,6 @@
 ﻿/// Desenha uma página do documento em um contexto de dispositivo (HDC) do Windows.
-/// Usada pela pré-visualização. Não depende de VCL e não imprime nada por conta própria.
+/// Usada pela pré-visualização e pela impressão do Windows. Não depende de VCL e não imprime
+/// nada por conta própria.
 unit Remalina.Saida.GDI;
 
 interface
@@ -14,6 +15,11 @@ uses
 /// O contexto precisa estar sem transformações: uma unidade igual a um pixel.
 procedure DesenharPaginaGDI(ADC: HDC; ADocumento: TDocumento; AIndice, AEsquerda, ATopo: Integer;
   APixelsPorPonto: Double);
+
+/// Como DesenharPaginaGDI, para o contexto de uma impressora: aceita resoluções diferentes na
+/// horizontal e na vertical e não pinta o papel. Não inicia trabalho nem página.
+procedure DesenharPaginaNaImpressora(ADC: HDC; ADocumento: TDocumento;
+  AIndice, AEsquerda, ATopo: Integer; APixelsPorPontoX, APixelsPorPontoY: Double);
 
 implementation
 
@@ -31,14 +37,20 @@ type
     FOrigemX: Double;
     FOrigemY: Double;
     /// Pixels por ponto da grade, já com a redução do papel.
-    FEscala: Double;
-    FEspessura: Integer;
+    FEscalaX: Double;
+    FEscalaY: Double;
+    /// Largura das linhas verticais e altura das horizontais, em pixels.
+    FEspessuraX: Integer;
+    FEspessuraY: Integer;
     FCorTraco: TCor;
+    /// Qualidade pedida para a fonte: na impressora, sem o ClearType da tela.
+    FQualidade: Byte;
     function PixelX(AX: Double): Double;
     function PixelY(AY: Double): Double;
     procedure Retangulo(AEsquerda, ATopo, ADireita, ABase: Integer; ACor: TCor);
   public
-    constructor Create(ADC: HDC; AOrigemX, AOrigemY, AEscala: Double);
+    constructor Create(ADC: HDC; AOrigemX, AOrigemY, AEscalaX, AEscalaY: Double;
+      AQualidade: Byte);
     procedure Preencher(AX, AY, ALargura, AAltura: Double; ACor: TCor); override;
     procedure PrepararTraco(AEspessura: Double; ACor: TCor); override;
     procedure Segmento(AX1, AY1, AX2, AY2: Double); override;
@@ -55,24 +67,28 @@ begin
   Result := RGB((ACor shr 16) and $FF, (ACor shr 8) and $FF, ACor and $FF);
 end;
 
-constructor TPintorGDI.Create(ADC: HDC; AOrigemX, AOrigemY, AEscala: Double);
+constructor TPintorGDI.Create(ADC: HDC; AOrigemX, AOrigemY, AEscalaX, AEscalaY: Double;
+  AQualidade: Byte);
 begin
   inherited Create;
   FDC := ADC;
   FOrigemX := AOrigemX;
   FOrigemY := AOrigemY;
-  FEscala := AEscala;
-  FEspessura := 1;
+  FEscalaX := AEscalaX;
+  FEscalaY := AEscalaY;
+  FQualidade := AQualidade;
+  FEspessuraX := 1;
+  FEspessuraY := 1;
 end;
 
 function TPintorGDI.PixelX(AX: Double): Double;
 begin
-  Result := FOrigemX + AX * FEscala;
+  Result := FOrigemX + AX * FEscalaX;
 end;
 
 function TPintorGDI.PixelY(AY: Double): Double;
 begin
-  Result := FOrigemY + AY * FEscala;
+  Result := FOrigemY + AY * FEscalaY;
 end;
 
 procedure TPintorGDI.Retangulo(AEsquerda, ATopo, ADireita, ABase: Integer; ACor: TCor);
@@ -112,7 +128,8 @@ end;
 
 procedure TPintorGDI.PrepararTraco(AEspessura: Double; ACor: TCor);
 begin
-  FEspessura := Max(1, Round(AEspessura * FEscala));
+  FEspessuraX := Max(1, Round(AEspessura * FEscalaX));
+  FEspessuraY := Max(1, Round(AEspessura * FEscalaY));
   FCorTraco := ACor;
 end;
 
@@ -122,13 +139,13 @@ const
   EscalaMinima = 0.5;
 begin
   // Um pixel para cada lado do centro deixa um pixel de papel entre as duas linhas.
-  if FEscala >= EscalaMinima then
-    Result := 1 / FEscala
+  if Min(FEscalaX, FEscalaY) >= EscalaMinima then
+    Result := 1 / Min(FEscalaX, FEscalaY)
   else
     Result := 0;
 end;
 
-// As linhas retas são faixas de FEspessura pixels centradas na coordenada. Assim elas
+// As linhas retas são faixas de alguns pixels centradas na coordenada. Assim elas
 // ficam nítidas e se encontram sem falhas em qualquer zoom.
 
 procedure TPintorGDI.Segmento(AX1, AY1, AX2, AY2: Double);
@@ -142,15 +159,15 @@ begin
 
   if SameValue(AX1, AX2) or SameValue(AY1, AY2) then
   begin
-    Esquerda := Round(PixelX(Min(AX1, AX2)) - FEspessura / 2);
-    Topo := Round(PixelY(Min(AY1, AY2)) - FEspessura / 2);
-    Direita := Round(PixelX(Max(AX1, AX2)) - FEspessura / 2) + FEspessura;
-    Base := Round(PixelY(Max(AY1, AY2)) - FEspessura / 2) + FEspessura;
+    Esquerda := Round(PixelX(Min(AX1, AX2)) - FEspessuraX / 2);
+    Topo := Round(PixelY(Min(AY1, AY2)) - FEspessuraY / 2);
+    Direita := Round(PixelX(Max(AX1, AX2)) - FEspessuraX / 2) + FEspessuraX;
+    Base := Round(PixelY(Max(AY1, AY2)) - FEspessuraY / 2) + FEspessuraY;
     Retangulo(Esquerda, Topo, Direita, Base, FCorTraco);
   end
   else
   begin
-    Caneta := CreatePen(PS_SOLID, FEspessura, CorGDI(FCorTraco));
+    Caneta := CreatePen(PS_SOLID, FEspessuraX, CorGDI(FCorTraco));
     Anterior := SelectObject(FDC, Caneta);
     try
       MoveToEx(FDC, Round(PixelX(AX1)), Round(PixelY(AY1)), nil);
@@ -166,15 +183,15 @@ procedure TPintorGDI.Contorno(AX, AY, ALargura, AAltura: Double);
 var
   Esquerda, Topo, Direita, Base: Integer;
 begin
-  Esquerda := Round(PixelX(Min(AX, AX + ALargura)) - FEspessura / 2);
-  Topo := Round(PixelY(Min(AY, AY + AAltura)) - FEspessura / 2);
-  Direita := Round(PixelX(Max(AX, AX + ALargura)) - FEspessura / 2);
-  Base := Round(PixelY(Max(AY, AY + AAltura)) - FEspessura / 2);
+  Esquerda := Round(PixelX(Min(AX, AX + ALargura)) - FEspessuraX / 2);
+  Topo := Round(PixelY(Min(AY, AY + AAltura)) - FEspessuraY / 2);
+  Direita := Round(PixelX(Max(AX, AX + ALargura)) - FEspessuraX / 2);
+  Base := Round(PixelY(Max(AY, AY + AAltura)) - FEspessuraY / 2);
 
-  Retangulo(Esquerda, Topo, Direita + FEspessura, Topo + FEspessura, FCorTraco);
-  Retangulo(Esquerda, Base, Direita + FEspessura, Base + FEspessura, FCorTraco);
-  Retangulo(Esquerda, Topo, Esquerda + FEspessura, Base + FEspessura, FCorTraco);
-  Retangulo(Direita, Topo, Direita + FEspessura, Base + FEspessura, FCorTraco);
+  Retangulo(Esquerda, Topo, Direita + FEspessuraX, Topo + FEspessuraY, FCorTraco);
+  Retangulo(Esquerda, Base, Direita + FEspessuraX, Base + FEspessuraY, FCorTraco);
+  Retangulo(Esquerda, Topo, Esquerda + FEspessuraX, Base + FEspessuraY, FCorTraco);
+  Retangulo(Direita, Topo, Direita + FEspessuraX, Base + FEspessuraY, FCorTraco);
 end;
 
 procedure TPintorGDI.Escrever(const ATexto: TTextoDesenhado);
@@ -208,14 +225,14 @@ begin
   Fonte.lfItalic := Ord(esItalico in ATexto.Estilos);
   Fonte.lfCharSet := DEFAULT_CHARSET;
   Fonte.lfOutPrecision := OUT_TT_ONLY_PRECIS;
-  Fonte.lfQuality := CLEARTYPE_QUALITY;
+  Fonte.lfQuality := FQualidade;
   Fonte.lfPitchAndFamily := FIXED_PITCH or FF_MODERN;
   StrPLCopy(Fonte.lfFaceName, NomeDaFonte, High(Fonte.lfFaceName));
 
-  Transformacao.eM11 := FEscala / Subdivisoes;
+  Transformacao.eM11 := FEscalaX / Subdivisoes;
   Transformacao.eM12 := 0;
   Transformacao.eM21 := 0;
-  Transformacao.eM22 := FEscala / Subdivisoes;
+  Transformacao.eM22 := FEscalaY / Subdivisoes;
   Transformacao.eDx := FOrigemX;
   Transformacao.eDy := FOrigemY;
 
@@ -275,15 +292,17 @@ begin
     end;
 
     Graficos := TGPGraphics.Create(FDC);
+    // Sem isto, numa impressora a unidade seria o centésimo de polegada.
+    Graficos.SetPageUnit(UnitPixel);
     Graficos.SetInterpolationMode(InterpolationModeHighQualityBicubic);
     Graficos.SetPixelOffsetMode(PixelOffsetModeHalf);
     // Sem isto, a suavização clareia as bordas da imagem.
     Atributos := TGPImageAttributes.Create;
     Atributos.SetWrapMode(WrapModeTileFlipXY);
     if Graficos.DrawImage(Figura, MakeRect(Single(PixelX(AX)), Single(PixelY(AY)),
-      Single(ALargura * FEscala), Single(AAltura * FEscala)), 0, 0, AImagem.Largura,
+      Single(ALargura * FEscalaX), Single(AAltura * FEscalaY)), 0, 0, AImagem.Largura,
       AImagem.Altura, UnitPixel, Atributos) <> Ok then
-      raise ERemalina.Create('Não foi possível desenhar a imagem na tela.');
+      raise ERemalina.Create('Não foi possível desenhar a imagem.');
   finally
     Atributos.Free;
     Graficos.Free;
@@ -291,30 +310,50 @@ begin
   end;
 end;
 
-procedure DesenharPaginaGDI(ADC: HDC; ADocumento: TDocumento; AIndice, AEsquerda, ATopo: Integer;
-  APixelsPorPonto: Double);
+/// O desenho comum à tela e à impressora, recortado na página.
+procedure Desenhar(ADC: HDC; ADocumento: TDocumento; AIndice, AEsquerda, ATopo: Integer;
+  APontoX, APontoY: Double; ANaTela: Boolean);
 var
   Geometria: TGeometria;
-  Tamanho: TSize;
+  Largura, Altura, Estado: Integer;
   Pintor: TPintorGDI;
-  Estado: Integer;
+  Qualidade: Byte;
 begin
   Geometria := CalcularGeometria(ADocumento.Configuracao);
-  Tamanho := PaginaEmPixels(Geometria, APixelsPorPonto);
+  Largura := Max(1, Round(Geometria.LarguraPagina * APontoX));
+  Altura := Max(1, Round(Geometria.AlturaPagina * APontoY));
+  if ANaTela then
+    Qualidade := CLEARTYPE_QUALITY
+  else
+    Qualidade := DEFAULT_QUALITY;
 
   Pintor := nil;
   Estado := SaveDC(ADC);
   try
-    IntersectClipRect(ADC, AEsquerda, ATopo, AEsquerda + Tamanho.cx, ATopo + Tamanho.cy);
-    Pintor := TPintorGDI.Create(ADC, AEsquerda + Geometria.MargemEsquerda * APixelsPorPonto,
-      ATopo + Geometria.MargemSuperior * APixelsPorPonto, Geometria.Escala * APixelsPorPonto);
-    Pintor.Retangulo(AEsquerda, ATopo, AEsquerda + Tamanho.cx, ATopo + Tamanho.cy, corBranco);
+    IntersectClipRect(ADC, AEsquerda, ATopo, AEsquerda + Largura, ATopo + Altura);
+    Pintor := TPintorGDI.Create(ADC, AEsquerda + Geometria.MargemEsquerda * APontoX,
+      ATopo + Geometria.MargemSuperior * APontoY, Geometria.Escala * APontoX,
+      Geometria.Escala * APontoY, Qualidade);
+    if ANaTela then
+      Pintor.Retangulo(AEsquerda, ATopo, AEsquerda + Largura, ATopo + Altura, corBranco);
     DesenharPagina(ADocumento.Paginas[AIndice], ADocumento.Configuracao, Geometria, AIndice + 1,
       ADocumento.Paginas.Count, Pintor);
   finally
     Pintor.Free;
     RestoreDC(ADC, Estado);
   end;
+end;
+
+procedure DesenharPaginaGDI(ADC: HDC; ADocumento: TDocumento; AIndice, AEsquerda, ATopo: Integer;
+  APixelsPorPonto: Double);
+begin
+  Desenhar(ADC, ADocumento, AIndice, AEsquerda, ATopo, APixelsPorPonto, APixelsPorPonto, True);
+end;
+
+procedure DesenharPaginaNaImpressora(ADC: HDC; ADocumento: TDocumento;
+  AIndice, AEsquerda, ATopo: Integer; APixelsPorPontoX, APixelsPorPontoY: Double);
+begin
+  Desenhar(ADC, ADocumento, AIndice, AEsquerda, ATopo, APixelsPorPontoX, APixelsPorPontoY, False);
 end;
 
 end.

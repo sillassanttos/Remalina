@@ -22,6 +22,11 @@ uses
   Remalina.Saida.TXT in '..\src\Remalina.Saida.TXT.pas',
   Remalina.Saida.GDI in '..\src\Remalina.Saida.GDI.pas',
   Remalina.Preview.Calculos in '..\src\Remalina.Preview.Calculos.pas',
+  Remalina.Saida.Grade in '..\src\Remalina.Saida.Grade.pas',
+  Remalina.Saida.ESCPOS in '..\src\Remalina.Saida.ESCPOS.pas',
+  Remalina.Saida.ESCP in '..\src\Remalina.Saida.ESCP.pas',
+  Remalina.Impressao in '..\src\Remalina.Impressao.pas',
+  Remalina.Impressao.Windows in '..\src\Remalina.Impressao.Windows.pas',
   Testes.Relatorio in 'Testes.Relatorio.pas',
   Testes.PDF in 'Testes.PDF.pas',
   Testes.Desenho in 'Testes.Desenho.pas',
@@ -30,7 +35,11 @@ uses
   Testes.Faixas in 'Testes.Faixas.pas',
   Testes.Saidas in 'Testes.Saidas.pas',
   Testes.Codigos in 'Testes.Codigos.pas',
-  Testes.QRCode in 'Testes.QRCode.pas';
+  Testes.QRCode in 'Testes.QRCode.pas',
+  Testes.Bytes in 'Testes.Bytes.pas',
+  Testes.ESCPOS in 'Testes.ESCPOS.pas',
+  Testes.ESCP in 'Testes.ESCP.pas',
+  Testes.Impressao in 'Testes.Impressao.pas';
 
 var
   Executor: ITestRunner;

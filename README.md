@@ -1,11 +1,11 @@
 # Remalina
 
-Relatórios em estilo matricial para Delphi: você monta a página por **linha e coluna**, no código, vê na tela e gera
-PDF, HTML ou TXT. Sem componentes para instalar na IDE, sem bibliotecas externas.
+Relatórios em estilo matricial para Delphi: você monta a página por **linha e coluna**, no código, vê na tela, gera
+PDF, HTML ou TXT e imprime. Sem componentes para instalar na IDE, sem bibliotecas externas.
 
 *English: Remalina is a small, dependency-free Delphi library to build dot-matrix style reports (row/column layout),
-preview them on screen (VCL) and export them to PDF, HTML or plain text. Code, API and documentation are in Brazilian
-Portuguese. Early development.*
+preview them on screen (VCL), export them to PDF, HTML or plain text and print them through the Windows driver,
+ESC/POS or ESC/P. Code, API and documentation are in Brazilian Portuguese. Early development.*
 
 > **Em desenvolvimento.** A API ainda pode mudar antes da versão 1.0.
 
@@ -25,10 +25,16 @@ Portuguese. Early development.*
 - Papel A4, carta ou do tamanho da grade (formulário contínuo, bobina, etiqueta)
 - Exportação para PDF, HTML (um arquivo, pronto para imprimir) e TXT
 - Pré-visualização na tela, com zoom, navegação entre páginas e botão para salvar em PDF (VCL)
+- Impressão pelo driver do Windows, com escolha de impressora, cópias e páginas, e configuração gravável em arquivo
+- Comandos ESC/POS (térmica) e ESC/P (matricial), gerados em memória ou enviados direto à fila da impressora
+
+**Conferência em papel parcial:** só em uma térmica de 80 mm (Epson TM-T20). A impressão matricial, a bobina de 58 mm
+e impressoras de folha não foram testadas; veja
+[a situação da impressão](docs/VALIDACAO.md#7-situação-da-impressão-etapa-5).
 
 ## O que está no [roteiro](docs/ROTEIRO.md)
 
-Impressão em matricial e térmica e, mais adiante, DANFE de NFC-e e NF-e.
+DANFE de NFC-e e NF-e e, mais adiante, ícones, logotipo e exemplos mestre-detalhe.
 
 ## Começando
 
@@ -40,8 +46,8 @@ cd Remalina
 .\compilar.cmd
 ```
 
-O script gera os exemplos em PDF, HTML e TXT em `exemplos\saida\`, compila o exemplo com janela e roda os testes. Para ver a
-pré-visualização, abra o exemplo:
+O script gera os exemplos em PDF, HTML e TXT e os comandos de impressora em `exemplos\saida\`, compila os exemplos com
+janela e de impressão e roda os testes. Ele não imprime nada. Para ver a pré-visualização, abra o exemplo:
 
 ```powershell
 .\bin\Win32\Debug\PreVisualizacaoRemalina.exe
@@ -89,12 +95,31 @@ Para mostrar o relatório na tela em um programa VCL, acrescente `Remalina.Previ
 PreVisualizar(Rel);
 ```
 
-Nada é impresso. Quem só gera arquivos não precisa dessa unit, e o programa não passa a depender da VCL.
+A janela não imprime. Quem só gera arquivos não precisa dessa unit, e o programa não passa a depender da VCL.
+
+Para imprimir, escolha a forma e a impressora e chame `Imprimir`. Nada é impresso sem essa chamada:
+
+```pascal
+uses
+  Remalina.Impressao, Remalina.Impressao.Windows;
+
+// ... com o relatório montado:
+Config := TConfiguracaoDeImpressao.Create;
+try
+  Config.Modo := imESCPOS;                    // ou imWindows, imESCP
+  Config.Impressora := 'Nome da impressora';  // veja ListarImpressoras
+  Imprimir(Rel, Config);
+finally
+  Config.Free;
+end;
+```
 
 Veja o [guia de uso](docs/GUIA.md) e os relatórios completos em
 [`exemplos/Exemplos.Relatorios.pas`](exemplos/Exemplos.Relatorios.pas), com faixas em
 [`exemplos/Exemplos.Catalogo.pas`](exemplos/Exemplos.Catalogo.pas) e com códigos em
-[`exemplos/Exemplos.Codigos.pas`](exemplos/Exemplos.Codigos.pas).
+[`exemplos/Exemplos.Codigos.pas`](exemplos/Exemplos.Codigos.pas). O programa
+[`exemplos/ImpressaoRemalina.dpr`](exemplos/ImpressaoRemalina.dpr) lista as impressoras, grava os comandos em arquivo
+ou imprime um exemplo na impressora informada.
 
 ## Documentação
 

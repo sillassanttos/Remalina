@@ -1,0 +1,30 @@
+; Referência escrita à mão para o posicionamento com espaços (sem ESC $), do teste
+; TTestesESCP.PosicionaComEspacosQuandoPedido: duas páginas de 3 linhas x 20 colunas,
+; cpp10, lpp8.
+
+1B 40
+1B 28 74 03 00 01 03 00
+1B 74 01
+1B 36
+1B 30                   ; ESC 0      8 linhas por polegada
+1B 43 03
+
+; Página 1, linha 1: "a" na coluna 3 e "b" terminando na coluna 20
+20 20
+61
+20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+62
+0D 0A
+; Página 1, linha 2: "WXYZ" nas colunas 1 a 4 e "k" por cima, na coluna 2: o carro volta
+57 58 59 5A
+0D                      ; CR sem avanço de linha
+20
+6B
+0D 0A
+0C
+
+; Página 2
+32
+0D 0A
+0C
+1B 40

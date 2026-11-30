@@ -1,0 +1,43 @@
+﻿program ImpressaoRemalina;
+
+{$APPTYPE CONSOLE}
+
+uses
+  System.SysUtils,
+  Remalina.Tipos in '..\src\Remalina.Tipos.pas',
+  Remalina.Imagem in '..\src\Remalina.Imagem.pas',
+  Remalina.Codigos in '..\src\Remalina.Codigos.pas',
+  Remalina.QRCode in '..\src\Remalina.QRCode.pas',
+  Remalina.Documento in '..\src\Remalina.Documento.pas',
+  Remalina.Texto in '..\src\Remalina.Texto.pas',
+  Remalina.Desenho in '..\src\Remalina.Desenho.pas',
+  Remalina.Saida.Arquivo in '..\src\Remalina.Saida.Arquivo.pas',
+  Remalina.Relatorio in '..\src\Remalina.Relatorio.pas',
+  Remalina.Faixas in '..\src\Remalina.Faixas.pas',
+  Remalina.Saida.PDF in '..\src\Remalina.Saida.PDF.pas',
+  Remalina.Saida.HTML in '..\src\Remalina.Saida.HTML.pas',
+  Remalina.Saida.TXT in '..\src\Remalina.Saida.TXT.pas',
+  Remalina.Saida.Grade in '..\src\Remalina.Saida.Grade.pas',
+  Remalina.Saida.ESCPOS in '..\src\Remalina.Saida.ESCPOS.pas',
+  Remalina.Saida.ESCP in '..\src\Remalina.Saida.ESCP.pas',
+  Remalina.Saida.GDI in '..\src\Remalina.Saida.GDI.pas',
+  Remalina.Impressao in '..\src\Remalina.Impressao.pas',
+  Remalina.Impressao.Windows in '..\src\Remalina.Impressao.Windows.pas',
+  Exemplos.Marca in 'Exemplos.Marca.pas',
+  Exemplos.Catalogo in 'Exemplos.Catalogo.pas',
+  Exemplos.Codigos in 'Exemplos.Codigos.pas',
+  Exemplos.Termica in 'Exemplos.Termica.pas',
+  Exemplos.Relatorios in 'Exemplos.Relatorios.pas',
+  Exemplos.Impressao in 'Exemplos.Impressao.pas';
+
+begin
+  try
+    ExecutarImpressao;
+  except
+    on E: Exception do
+    begin
+      Writeln(E.ClassName, ': ', E.Message);
+      ExitCode := 1;
+    end;
+  end;
+end.

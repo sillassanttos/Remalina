@@ -1,0 +1,36 @@
+; Referência escrita à mão a partir da documentação ESC/POS da Epson, para o relatório do
+; teste TTestesESCPOS.CodigosDaImpressoraConferemComAReferencia (12 linhas x 48 colunas,
+; cpp17, lpp8): um EAN-13 nas linhas 1 a 3 e um QR Code "AB" nas linhas 5 a 12, colunas 1
+; a 16.
+
+1B 40
+1D 50 CB CB
+1B 74 02
+1B 33 19
+
+; EAN-13: 95 módulos de 5 pontos em 576 pontos; começa no ponto 50; barras de 2 linhas
+1D 4C 32 00             ; GS L 50    margem esquerda
+1D 68 32                ; GS h 50    altura
+1D 77 05                ; GS w 5     largura do módulo
+1D 48 02                ; GS H 2     texto abaixo
+1D 66 00                ; GS f 0     fonte A
+1D 6B 43 0D             ; GS k 67, 13 dígitos
+32 30 30 30 30 30 30 31 32 33 34 35 35
+1D 4C 00 00             ; GS L 0
+
+; Linha 4: vazia
+0A
+
+; QR Code: 21 módulos de 6 pontos; área de 192 x 200 pontos
+1B 4A 25                ; ESC J 37   margem acima
+1D 4C 21 00             ; GS L 33
+1D 28 6B 04 00 31 41 32 00      ; função 165: modelo 2
+1D 28 6B 03 00 31 43 06         ; função 167: módulo de 6 pontos
+1D 28 6B 03 00 31 45 31         ; função 169: nível M
+1D 28 6B 05 00 31 50 30 41 42   ; função 180: guarda "AB"
+1D 28 6B 03 00 31 51 30         ; função 181: imprime
+1D 4C 00 00             ; GS L 0
+1B 4A 25                ; ESC J 37   margem abaixo
+
+1D 56 42 00
+1B 40

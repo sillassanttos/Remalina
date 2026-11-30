@@ -31,8 +31,21 @@
 - Códigos no PDF, no HTML e na pré-visualização; no TXT, o texto legível. Aviso quando o módulo fica pequeno demais.
 - Método `TPintor.Blocos`, que as saídas podem sobrescrever para pintar muitos retângulos de uma vez.
 - Exemplo "Códigos de barras e QR Code".
+- Impressão pelo driver do Windows (`Imprimir`, unit `Remalina.Impressao.Windows`), com cópias, intervalo de páginas,
+  redução quando o relatório não cabe na área imprimível, lista de impressoras e envio de bytes à fila.
+- Comandos ESC/POS para térmicas (`TGeradorESCPOS`): fontes A e B, estilos, molduras, códigos de barras e QR Code pela
+  impressora ou como imagem, espaçamento e corte.
+- Comandos ESC/P para matriciais (`TGeradorESCP`): densidades, estilos, molduras, altura da folha e posicionamento por
+  comando ou por espaços.
+- Configuração de impressão (`TConfiguracaoDeImpressao`, unit `Remalina.Impressao`), gravável em arquivo INI.
+- Exemplo "Teste da impressora térmica" e programa `ImpressaoRemalina`, que lista impressoras, grava os comandos em
+  arquivo ou imprime um exemplo.
 
 ### Mudou
 
 - Quem estendeu `TPintor` precisa implementar o novo método `Imagem`.
 - A gravação em arquivo das saídas passou para `Remalina.Saida.Arquivo`.
+- As molduras em caracteres passaram do TXT para `Remalina.Saida.Grade`: quem lista as units no projeto precisa
+  incluí-la.
+- Em `Remalina.Saida.GDI`, o desenho de imagens passou a usar pixels como unidade, e há uma nova rotina,
+  `DesenharPaginaNaImpressora`.

@@ -1,6 +1,5 @@
 ﻿/// Modelo neutro do relatório: páginas e comandos de desenho.
-/// Não depende de VCL. Todas as saídas (PDF, tela, HTML, TXT e, no futuro, impressora) leem este
-/// modelo.
+/// Não depende de VCL. Todas as saídas (PDF, tela, HTML, TXT e impressoras) leem este modelo.
 unit Remalina.Documento;
 
 interface

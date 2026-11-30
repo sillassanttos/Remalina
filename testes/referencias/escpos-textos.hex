@@ -1,0 +1,47 @@
+; Referência escrita à mão a partir da documentação ESC/POS da Epson, para o relatório do
+; teste TTestesESCPOS.TextosEMoldurasConferemComAReferencia (6 linhas x 48 colunas, cpp17,
+; lpp8, bobina de 80 mm, 203 pontos por polegada, página de código PC850).
+
+1B 40                   ; ESC @      inicializa
+1D 50 CB CB             ; GS P       unidades de 1/203 de polegada
+1B 74 02                ; ESC t 2    página PC850
+1B 33 19                ; ESC 3 25   linhas de 25 pontos (8 por polegada)
+
+; Linha 1: "AÇÃO" centralizado, em negrito: começa no ponto 264
+1B 45 01                ; ESC E 1
+1B 24 08 01             ; ESC $ 264
+41 80 C7 4F             ; A Ç Ã O em PC850
+0A
+
+; Linha 2: "ok" na coluna 1 e "9,90" terminando na coluna 48 (ponto 528)
+1B 45 00                ; ESC E 0
+6F 6B
+1B 24 10 02             ; ESC $ 528
+39 2C 39 30
+0A
+
+; Linha 3: linha dupla nas 48 colunas
+CD CD CD CD CD CD CD CD CD CD CD CD CD CD CD CD
+CD CD CD CD CD CD CD CD CD CD CD CD CD CD CD CD
+CD CD CD CD CD CD CD CD CD CD CD CD CD CD CD CD
+0A
+
+; Linha 4: vazia
+0A
+
+; Linha 5: "x" sublinhado e expandido na coluna 3 (ponto 24)
+1B 2D 01                ; ESC - 1
+1D 21 10                ; GS !       largura dobrada
+1B 24 18 00             ; ESC $ 24
+78
+0A
+
+; Linha 6: "ã" condensado vira a fonte B
+1B 4D 01                ; ESC M 1
+1B 2D 00
+1D 21 00
+C6                      ; ã em PC850
+0A
+
+1D 56 42 00             ; GS V 66 0  avança até a guilhotina e corta
+1B 40                   ; ESC @
