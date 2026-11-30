@@ -33,8 +33,8 @@ Combinações comuns:
 2. `ConfigurarPagina` (opcional, antes de `Iniciar`)
 3. `Iniciar` abre a primeira página
 4. Comandos de desenho; `NovaPagina` quando precisar
-5. `ExportarPDF`, `ExportarHTML`, `ExportarTXT` (ou os `Salvar...` correspondentes) e `PreVisualizar` (chamam
-   `Finalizar` sozinhos)
+5. `ExportarPDF`, `ExportarHTML`, `ExportarTXT` (ou os `Salvar...` correspondentes), `PreVisualizar` e
+   [`Imprimir`](#impressão) (chamam `Finalizar` sozinhos)
 6. `Free`
 
 `Iniciar` pode ser chamado de novo para montar outro relatório com o mesmo objeto.
@@ -158,6 +158,9 @@ Os dados são conferidos na hora da chamada. Dado que não serve gera `ERemalina
 |---|---|
 | PDF, HTML e pré-visualização | Barras e módulos desenhados como retângulos, nas mesmas posições |
 | TXT | Só o texto legível do código de barras, centralizado nas colunas dele, na última linha da área. O QR Code e o código sem texto não aparecem e são anotados em `TExportadorTXT.Avisos` |
+| Impressora do Windows | Como no PDF |
+| ESC/POS | Comandos próprios da impressora ou imagem; veja [ESC/POS](#escpos-impressora-térmica) |
+| ESC/P | Como no TXT |
 
 Para ler um código **na tela**, use a pré-visualização em 150% ou mais: com menos zoom as barras finas ficam
 com poucos pixels e a leitura pode falhar.
@@ -318,7 +321,7 @@ legível. Os textos mantêm o alinhamento nas colunas. Um texto condensado ocupa
 mais colunas no TXT que no PDF: se encostar no seguinte, o seguinte vai para a direita e o caso é anotado em
 `Exportador.Avisos`. Nenhum texto é cortado, então uma linha pode passar da largura da grade.
 
-O TXT não é a saída para impressora matricial com comandos ESC/P, prevista no [roteiro](ROTEIRO.md).
+Para impressora matricial, use o [ESC/P](#escp-impressora-matricial), que mantém densidades, estilos e posições.
 
 ## Cabeçalho e rodapé por eventos
 
@@ -373,7 +376,7 @@ PreVisualizar(Rel);
 | Fechar | | `Esc` |
 
 Os modos "Largura" e "Página inteira" se ajustam de novo quando a janela muda de tamanho. O PDF salvo pela janela é
-igual ao de `ExportarPDF`. **Não há impressão**: ela está prevista no [roteiro](ROTEIRO.md).
+igual ao de `ExportarPDF`. **A janela não imprime**: chame [`Imprimir`](#impressão) no seu programa.
 
 ### Tela e PDF
 
@@ -387,6 +390,118 @@ são esperadas:
   irregular;
 - com zoom baixo, as duas linhas do traço duplo são afastadas o suficiente para continuarem separadas.
 
+## Impressão
+
+Nada é impresso sozinho: só `Imprimir` e `EnviarParaImpressora` criam trabalhos de impressão. São três formas:
+
+| Modo | Para | Como sai | Unit do gerador |
+|---|---|---|---|
+| `imWindows` | Qualquer impressora com driver (laser, jato de tinta, térmica) | Desenho igual ao da tela e do PDF | `Remalina.Saida.GDI` |
+| `imESCPOS` | Térmica de cupom compatível com ESC/POS | Texto com as fontes da impressora; rápido | `Remalina.Saida.ESCPOS` |
+| `imESCP` | Matricial compatível com ESC/P (padrão Epson) | Texto nas densidades da impressora | `Remalina.Saida.ESCP` |
+
+```pascal
+uses
+  Remalina.Impressao, Remalina.Impressao.Windows;
+
+Config := TConfiguracaoDeImpressao.Create;
+Avisos := TStringList.Create;
+try
+  Config.Modo := imESCPOS;
+  Config.Impressora := 'Nome da impressora';
+  Config.Copias := 2;
+  Imprimir(Rel, Config, Avisos); // finaliza o relatório e envia
+  // Avisos: o que não pôde sair como no relatório.
+finally
+  Avisos.Free;
+  Config.Free;
+end;
+```
+
+`ListarImpressoras` e `ImpressoraPadrao` ajudam a montar a escolha no seu programa; a biblioteca não tem janela de
+configuração. Nos modos ESC/POS e ESC/P o nome da impressora é **obrigatório**, porque comandos mandados à impressora
+errada saem como lixo. No modo Windows, o nome vazio usa a impressora padrão.
+
+### Configuração
+
+| Propriedade | Vale em | Padrão |
+|---|---|---|
+| `Modo`, `Impressora` | todos | `imWindows`, vazio |
+| `NomeDoTrabalho` | todos | o título do relatório |
+| `Copias` (1 a 999) | todos | 1; cada cópia é o relatório inteiro, na ordem |
+| `PaginaInicial`, `PaginaFinal` | todos | 0, que é o começo e o fim |
+| `Ajuste` | Windows | `apReduzirSePreciso` |
+| `PaginaDeCodigo` | ESC/POS e ESC/P | `pcPC850`; também `pcPC860` e, só em ESC/POS, `pcPC858` e `pcWPC1252` |
+| `Moldura` | ESC/POS e ESC/P | `miGrafica`; `miSimples` usa `- = \| +` |
+| `LarguraEmPontos` | ESC/POS | 576 (80 mm) |
+| `PontosPorPolegada` | ESC/POS | 203; 180 em modelos mais antigos |
+| `Corte` | ESC/POS | `crParcial`; `crTotal` e `crNenhum` |
+| `CortarCadaPagina` | ESC/POS | desligado: um corte no fim |
+| `Codigos` | ESC/POS | `mcDaImpressora`; `mcImagem` |
+| `EspacamentoDeLinha` | ESC/POS | 0: segue as linhas por polegada do relatório |
+| `AvancoFinal` | ESC/POS | 0 linhas antes do corte |
+| `LarguraEmPolegadas` | ESC/P | 8 (carro de 80 colunas); 13,6 no de 132 |
+| `PosicionarComEspacos` | ESC/P | desligado |
+| `DefinirAlturaDaPagina` | ESC/P | ligado |
+
+`Salvar(Arquivo)` grava tudo na seção `[Impressao]` de um arquivo INI em UTF-8, mantendo as outras seções, e
+`Carregar(Arquivo)` lê de volta. O que faltar no arquivo fica com o padrão; um valor inválido gera erro e nada é
+alterado.
+
+Para enviar por outro meio (porta serial, rede, outro sistema), use `Config.GerarBytes(Rel.Documento)` depois de
+`Finalizar`, ou direto as classes `TGeradorESCPOS` e `TGeradorESCP`, que não dependem do Windows.
+`EnviarParaImpressora(Nome, Bytes)` manda quaisquer bytes à fila, sem o driver interpretar (modo RAW). Isso vale para
+os drivers comuns de impressora; drivers do tipo "v4" ou de impressoras virtuais podem não repassar os bytes.
+
+### Impressora do Windows
+
+- Em relatórios A4 e carta, o papel e a orientação são pedidos ao driver. Em `paFormulario`, vale o papel configurado
+  no driver.
+- `apReduzirSePreciso` imprime em tamanho real quando a grade cabe na área imprimível no lugar dela. Se não couber, a
+  grade é movida o mínimo para dentro da área e, se ainda for maior, reduzida (com aviso). Nunca é ampliada.
+- `apTamanhoReal` não move nem reduz, para formulários pré-impressos e etiquetas: o que cair fora da área é perdido.
+- Um relatório mais alto que o papel do driver (um cupom longo, por exemplo) é reduzido inteiro. Em bobinas, prefira
+  ESC/POS ou configure no driver um papel do tamanho necessário.
+- A resolução vem do driver: se ele não for o do modelo, o tamanho sai errado.
+
+### ESC/POS (impressora térmica)
+
+Cada coluna da grade ocupa 12 pontos (fonte A) quando a grade cabe assim na bobina, ou 9 pontos (fonte B). Em 576
+pontos: até 48 colunas na fonte A e até 64 na B. Grade maior gera erro. Em 58 mm, informe `LarguraEmPontos` (384 na
+maioria das impressoras; 420 na Epson TM-T20).
+
+| No relatório | No papel |
+|---|---|
+| Negrito, sublinhado, expandido | Iguais |
+| Densidades (`es10cpp` a `es20cpp`) | Fonte A ou B, a que mais se aproximar |
+| Itálico, cores, fundos | Não existem; ficam de fora |
+| Imagens | Não são impressas; aviso |
+| Linhas e caixas | Caracteres de caixa (na `pcWPC1252`, sinais simples). Entre linhas de texto fica um pequeno vão, menor com `lpp8` ou `EspacamentoDeLinha := 24` |
+| Linhas vazias no fim da página | Não gastam papel |
+
+As fontes da impressora podem ser mais largas que as do relatório. Um texto que bateria em outro vai para a direita
+e, se não couber, para uma linha a mais, sempre com aviso: nada é descartado.
+
+**Códigos.** Com `mcDaImpressora`, usam os comandos da própria impressora (`GS k` e `GS ( k`): saem rápido, mas o
+desenho é o dela. Com `mcImagem`, vão como imagem, iguais aos do PDF, o que serve para impressoras sem esses comandos.
+Um código ocupa as linhas da área dele sozinho: o que estiver ao lado é impresso abaixo, com aviso. Código de barras
+grande demais para o comando da impressora vai como imagem; se nem assim couber na bobina, há erro.
+
+A impressora precisa aceitar `GS P`, `ESC $` e a página de código escolhida. Impressoras compatíveis de outros
+fabricantes podem numerar as páginas de outra forma ou não ter algum comando: confira com um teste.
+
+### ESC/P (impressora matricial)
+
+Os textos ficam nas mesmas colunas do PDF, em 10, 12, 15, 17 ou 20 por polegada, com negrito, itálico, sublinhado e
+expandido. A grade precisa caber em `LarguraEmPolegadas`. Cores, fundos e imagens ficam de fora; dos códigos de
+barras sai o texto legível, e o QR Code não sai.
+
+- Em formulário, a altura informada à impressora é a quantidade de linhas da grade: até 127, ou um número inteiro de
+  polegadas até 22. Em A4 e carta, é a altura da folha. `DefinirAlturaDaPagina := False` usa a do aparelho.
+- As posições usam o comando `ESC $`. O manual da Epson indica que modelos antigos de 9 agulhas (como a LX-300
+  original e a LX-810) não o têm: ligue `PosicionarComEspacos`.
+- Pelo mesmo manual, a densidade de 15 por polegada não existe em todos os modelos de 9 agulhas.
+
 ## Quando algo não cabe
 
 | Situação | Comportamento |
@@ -398,6 +513,9 @@ são esperadas:
 | Faixa maior que o espaço de uma página | Erro |
 | Dados que a simbologia não aceita, ou grandes demais para um QR Code | Erro |
 | Código com módulo pequeno demais para uma leitura segura | É desenhado e registrado em `Rel.Avisos` |
+| Grade mais larga que a bobina (ESC/POS) ou que o carro (ESC/P) | Erro |
+| Texto que não cabe nas fontes da térmica | Vai para a direita ou para outra linha, com aviso na impressão |
+| Relatório maior que a área imprimível (modo Windows) | É reduzido, com aviso |
 
 Textos com `{pagina}` ou `{paginas}` não são conferidos, porque o tamanho final só é conhecido na saída. Reserve espaço
 para eles.
@@ -406,7 +524,8 @@ para eles.
 
 O PDF usa a fonte Courier com a codificação WinAnsi (Windows-1252), que cobre o português. Caracteres fora dela não
 aparecem corretamente. A pré-visualização e o HTML aplicam a mesma conversão, para mostrar o que vai para o PDF. O TXT
-em UTF-8 mantém os caracteres originais.
+em UTF-8 mantém os caracteres originais. Em ESC/POS e ESC/P, o texto é convertido para a página de código escolhida;
+o que ela não tiver vira `?`, e nenhum caractere do texto é enviado como comando.
 
 ## Organização das units
 
@@ -421,6 +540,10 @@ em UTF-8 mantém os caracteres originais.
 | `Remalina.Desenho` | Regras de desenho comuns às saídas gráficas | RTL |
 | `Remalina.Saida.PDF`, `Remalina.Saida.HTML`, `Remalina.Saida.TXT` | Saídas em arquivo | RTL |
 | `Remalina.Saida.Arquivo` | Gravação segura dos arquivos | RTL |
+| `Remalina.Saida.Grade` | A página em caracteres: molduras, páginas de código e linhas impressas | RTL |
+| `Remalina.Saida.ESCPOS`, `Remalina.Saida.ESCP` | Comandos de impressora térmica e matricial | RTL |
+| `Remalina.Impressao` | Configuração de impressão e posição na folha | RTL |
 | `Remalina.Preview.Calculos` | Zoom, navegação e rolagem | RTL |
 | `Remalina.Saida.GDI` | Desenho de uma página em um `HDC` | API do Windows |
+| `Remalina.Impressao.Windows` | Impressoras, envio à fila e impressão pelo driver | API do Windows |
 | `Remalina.Preview` | Janela de pré-visualização | VCL |

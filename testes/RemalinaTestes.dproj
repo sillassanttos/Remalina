@@ -1,4 +1,4 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{6B1C7E2A-3D4F-4E8B-9A15-2C7D8F0B4A61}</ProjectGuid>
         <ProjectVersion>18.4</ProjectVersion>
@@ -62,6 +62,11 @@
         <DCCReference Include="..\src\Remalina.Saida.TXT.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.GDI.pas"/>
         <DCCReference Include="..\src\Remalina.Preview.Calculos.pas"/>
+        <DCCReference Include="..\src\Remalina.Saida.Grade.pas"/>
+        <DCCReference Include="..\src\Remalina.Saida.ESCPOS.pas"/>
+        <DCCReference Include="..\src\Remalina.Saida.ESCP.pas"/>
+        <DCCReference Include="..\src\Remalina.Impressao.pas"/>
+        <DCCReference Include="..\src\Remalina.Impressao.Windows.pas"/>
         <DCCReference Include="Testes.Relatorio.pas"/>
         <DCCReference Include="Testes.PDF.pas"/>
         <DCCReference Include="Testes.Desenho.pas"/>
@@ -71,6 +76,10 @@
         <DCCReference Include="Testes.Saidas.pas"/>
         <DCCReference Include="Testes.Codigos.pas"/>
         <DCCReference Include="Testes.QRCode.pas"/>
+        <DCCReference Include="Testes.Bytes.pas"/>
+        <DCCReference Include="Testes.ESCPOS.pas"/>
+        <DCCReference Include="Testes.ESCP.pas"/>
+        <DCCReference Include="Testes.Impressao.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

@@ -1,0 +1,53 @@
+; Referência escrita à mão a partir do manual ESC/P da Epson, para o relatório do teste
+; TTestesESCP.TextosEMoldurasConferemComAReferencia (6 linhas x 20 colunas, cpp10, lpp6,
+; formulário, página de código PC850). Posições de ESC $ em 1/60 de polegada.
+
+1B 40                   ; ESC @      inicializa
+1B 28 74 03 00 01 03 00 ; ESC ( t    põe a PC850 na tabela 1
+1B 74 01                ; ESC t 1    usa a tabela 1
+1B 36                   ; ESC 6      imprime os códigos 128 a 159
+1B 32                   ; ESC 2      6 linhas por polegada
+1B 43 06                ; ESC C 6    folha de 6 linhas
+
+; Linha 1: "ÇÃO" em negrito e itálico; "1,00" a 17 por polegada terminando na coluna 20
+1B 45                   ; ESC E      negrito
+1B 34                   ; ESC 4      itálico
+80 C7 4F                ; Ç Ã O em PC850
+1B 24 6A 00             ; ESC $ 106
+0F                      ; SI         condensado
+1B 46                   ; ESC F
+1B 35                   ; ESC 5
+31 2C 30 30
+0D 0A
+
+; Linha 2: linha simples nas 20 colunas, de volta a 10 por polegada
+12                      ; DC2        sai do condensado
+C4 C4 C4 C4 C4 C4 C4 C4 C4 C4 C4 C4 C4 C4 C4 C4 C4 C4 C4 C4
+0D 0A
+
+; Linha 3: vazia
+0D 0A
+
+; Linha 4: "ab" sublinhado e expandido na coluna 3; "c" a 15 por polegada na coluna 10
+1B 24 0C 00             ; ESC $ 12
+1B 2D 01                ; ESC - 1
+1B 57 01                ; ESC W 1
+61 62
+1B 24 36 00             ; ESC $ 54
+1B 67                   ; ESC g      15 por polegada
+1B 2D 00
+1B 57 00
+63
+0D 0A
+
+; Linha 5: "d" a 20 por polegada e "e" a 12 na coluna 5
+1B 4D                   ; ESC M      12 por polegada
+0F                      ; SI         condensado: 20
+64
+1B 24 18 00             ; ESC $ 24
+12                      ; DC2
+65
+0D 0A
+
+0C                      ; FF         avança a folha
+1B 40                   ; ESC @

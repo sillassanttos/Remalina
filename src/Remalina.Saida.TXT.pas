@@ -14,7 +14,8 @@ interface
 uses
   System.SysUtils, System.Classes, System.Math, System.Generics.Collections,
   System.Generics.Defaults,
-  Remalina.Tipos, Remalina.Documento, Remalina.Desenho, Remalina.Saida.Arquivo;
+  Remalina.Tipos, Remalina.Documento, Remalina.Desenho, Remalina.Saida.Grade,
+  Remalina.Saida.Arquivo;
 
 type
   /// Como mostrar linhas e caixas: com - = | +, com os caracteres gráficos do Unicode ou nada.
@@ -51,21 +52,6 @@ type
 
 implementation
 
-const
-  // Ligações de uma célula com as vizinhas.
-  paraCima = 1;
-  paraBaixo = 2;
-  paraDireita = 4;
-  paraEsquerda = 8;
-  horizontalDupla = 16;
-  verticalDupla = 32;
-
-  // Caracteres gráficos, pela soma das quatro ligações.
-  Simples: array[0..15] of Char = (' ', #$2502, #$2502, #$2502, #$2500, #$2514, #$250C, #$251C,
-    #$2500, #$2518, #$2510, #$2524, #$2500, #$2534, #$252C, #$253C);
-  Duplos: array[0..15] of Char = (' ', #$2551, #$2551, #$2551, #$2550, #$255A, #$2554, #$2560,
-    #$2550, #$255D, #$2557, #$2563, #$2550, #$2569, #$2566, #$256C);
-
 type
   TTrecho = record
     Coluna: Integer;
@@ -91,85 +77,9 @@ procedure TExportadorTXT.GerarPagina(ADocumento: TDocumento; AIndice: Integer;
   ASaida: TStringList);
 var
   Config: TConfiguracaoPagina;
-  Ligacoes: TArray<TArray<Byte>>;
+  Molduras: TGradeDeMolduras;
   Trechos: TArray<TList<TTrecho>>;
   Graficas: Boolean;
-
-  procedure Ligar(ALinha, AColuna: Integer; ABits: Byte);
-  begin
-    Ligacoes[ALinha - 1][AColuna - 1] := Ligacoes[ALinha - 1][AColuna - 1] or ABits;
-  end;
-
-  // Como no PDF, um traço de uma célula só não aparece.
-  procedure Horizontal(ALinha, AColuna1, AColuna2: Integer; ATraco: TTraco);
-  var
-    Coluna: Integer;
-    Bits: Byte;
-  begin
-    if AColuna2 <= AColuna1 then
-      Exit;
-    for Coluna := AColuna1 to AColuna2 do
-    begin
-      Bits := 0;
-      if Coluna < AColuna2 then
-        Bits := Bits or paraDireita;
-      if Coluna > AColuna1 then
-        Bits := Bits or paraEsquerda;
-      if ATraco = trDuplo then
-        Bits := Bits or horizontalDupla;
-      Ligar(ALinha, Coluna, Bits);
-    end;
-  end;
-
-  procedure Vertical(AColuna, ALinha1, ALinha2: Integer; ATraco: TTraco);
-  var
-    Linha: Integer;
-    Bits: Byte;
-  begin
-    if ALinha2 <= ALinha1 then
-      Exit;
-    for Linha := ALinha1 to ALinha2 do
-    begin
-      Bits := 0;
-      if Linha < ALinha2 then
-        Bits := Bits or paraBaixo;
-      if Linha > ALinha1 then
-        Bits := Bits or paraCima;
-      if ATraco = trDuplo then
-        Bits := Bits or verticalDupla;
-      Ligar(Linha, AColuna, Bits);
-    end;
-  end;
-
-  function CaractereDaMoldura(ABits: Byte): Char;
-  var
-    TemHorizontal, TemVertical, Dupla: Boolean;
-  begin
-    TemHorizontal := ABits and (paraDireita or paraEsquerda) <> 0;
-    TemVertical := ABits and (paraCima or paraBaixo) <> 0;
-    if not (TemHorizontal or TemVertical) then
-      Exit(' ');
-
-    // No encontro de traços diferentes, o desenho é duplo só se os dois forem.
-    Dupla := (not TemHorizontal or (ABits and horizontalDupla <> 0)) and
-      (not TemVertical or (ABits and verticalDupla <> 0));
-
-    if Graficas then
-    begin
-      if Dupla then
-        Result := Duplos[ABits and 15]
-      else
-        Result := Simples[ABits and 15];
-    end
-    else if TemHorizontal and TemVertical then
-      Result := '+'
-    else if TemVertical then
-      Result := '|'
-    else if Dupla then
-      Result := '='
-    else
-      Result := '-';
-  end;
 
   procedure Anotar(ALinha: Integer; AAncora: Double; AAlinhamento: TAlinhamento;
     const ATexto: string; AOrdem: Integer);
@@ -228,7 +138,7 @@ var
     Celulas := TStringBuilder.Create;
     try
       for Coluna := 0 to Config.Colunas - 1 do
-        Celulas.Append(CaractereDaMoldura(Ligacoes[ALinha][Coluna]));
+        Celulas.Append(Molduras.Caractere(ALinha + 1, Coluna + 1, Graficas));
 
       Trechos[ALinha].Sort(TComparer<TTrecho>.Construct(
         function(const A, B: TTrecho): Integer
@@ -267,7 +177,6 @@ var
 var
   Pagina: TPagina;
   Comando: TComando;
-  Area: TComandoArea;
   I, Ordem, Ultima: Integer;
   Linhas: TArray<string>;
 begin
@@ -275,14 +184,12 @@ begin
   Pagina := ADocumento.Paginas[AIndice];
   Graficas := (FMoldura = mtGrafica) and (FCodificacao = ctUTF8);
 
-  SetLength(Ligacoes, Config.Linhas);
+  Molduras := nil;
   SetLength(Trechos, Config.Linhas);
   try
+    Molduras := TGradeDeMolduras.Create(Config.Linhas, Config.Colunas);
     for I := 0 to Config.Linhas - 1 do
-    begin
-      SetLength(Ligacoes[I], Config.Colunas);
       Trechos[I] := TList<TTrecho>.Create;
-    end;
 
     Ordem := 0;
     for Comando in Pagina.Comandos do
@@ -294,22 +201,8 @@ begin
         AnotarBarras(TComandoBarras(Comando), Ordem)
       else if Comando is TComandoQR then
         FicouDeFora(TComandoQR(Comando), 'QR Code')
-      else if (FMoldura <> mtNenhuma) and (Comando is TComandoTraco) then
-      begin
-        Area := TComandoArea(Comando);
-        if Area.Linha1 = Area.Linha2 then
-          Horizontal(Area.Linha1, Area.Coluna1, Area.Coluna2, TComandoTraco(Comando).Traco)
-        else
-          Vertical(Area.Coluna1, Area.Linha1, Area.Linha2, TComandoTraco(Comando).Traco);
-      end
-      else if (FMoldura <> mtNenhuma) and (Comando is TComandoCaixa) then
-      begin
-        Area := TComandoArea(Comando);
-        Horizontal(Area.Linha1, Area.Coluna1, Area.Coluna2, TComandoCaixa(Comando).Traco);
-        Horizontal(Area.Linha2, Area.Coluna1, Area.Coluna2, TComandoCaixa(Comando).Traco);
-        Vertical(Area.Coluna1, Area.Linha1, Area.Linha2, TComandoCaixa(Comando).Traco);
-        Vertical(Area.Coluna2, Area.Linha1, Area.Linha2, TComandoCaixa(Comando).Traco);
-      end;
+      else if FMoldura <> mtNenhuma then
+        Molduras.Adicionar(Comando);
     end;
 
     SetLength(Linhas, Config.Linhas);
@@ -328,6 +221,7 @@ begin
   finally
     for I := 0 to High(Trechos) do
       Trechos[I].Free;
+    Molduras.Free;
   end;
 end;
 

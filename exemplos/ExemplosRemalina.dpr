@@ -17,9 +17,11 @@ uses
   Remalina.Saida.PDF in '..\src\Remalina.Saida.PDF.pas',
   Remalina.Saida.HTML in '..\src\Remalina.Saida.HTML.pas',
   Remalina.Saida.TXT in '..\src\Remalina.Saida.TXT.pas',
+  Remalina.Saida.Grade in '..\src\Remalina.Saida.Grade.pas',
   Exemplos.Marca in 'Exemplos.Marca.pas',
   Exemplos.Catalogo in 'Exemplos.Catalogo.pas',
   Exemplos.Codigos in 'Exemplos.Codigos.pas',
+  Exemplos.Termica in 'Exemplos.Termica.pas',
   Exemplos.Relatorios in 'Exemplos.Relatorios.pas';
 
 var

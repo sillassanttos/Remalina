@@ -7,13 +7,15 @@ uses
   Remalina.Relatorio;
 
 type
-  TExemplo = (exListagem, exPedido, exCupom, exEstilos, exCatalogo, exCodigos);
+  TExemplo = (exListagem, exPedido, exCupom, exEstilos, exCatalogo, exCodigos,
+    exTermica);
 
 const
   NomeDoExemplo: array[TExemplo] of string = ('Listagem de clientes', 'Pedido', 'Cupom',
-    'Estilos', 'Catálogo com grupos e totais', 'Códigos de barras e QR Code');
+    'Estilos', 'Catálogo com grupos e totais', 'Códigos de barras e QR Code',
+    'Teste da impressora térmica');
   ArquivoDoExemplo: array[TExemplo] of string = ('listagem.pdf', 'pedido.pdf', 'cupom.pdf',
-    'estilos.pdf', 'catalogo.pdf', 'codigos.pdf');
+    'estilos.pdf', 'catalogo.pdf', 'codigos.pdf', 'termica.pdf');
 
 /// Monta um dos relatórios, já finalizado. Quem chama libera o objeto.
 function MontarExemplo(AExemplo: TExemplo): TRemalina;
@@ -25,7 +27,7 @@ implementation
 uses
   System.SysUtils, System.IOUtils,
   Remalina.Tipos,
-  Exemplos.Catalogo, Exemplos.Codigos;
+  Exemplos.Catalogo, Exemplos.Codigos, Exemplos.Termica;
 
 type
   /// Listagem com agrupamento, subtotais, faixas alternadas e "Página X de Y".
@@ -276,6 +278,7 @@ begin
       exEstilos: MontarEstilos(Result);
       exCatalogo: MontarCatalogo(Result);
       exCodigos: MontarCodigos(Result);
+      exTermica: MontarTermica(Result);
     end;
   except
     Result.Free;

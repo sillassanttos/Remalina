@@ -10,9 +10,9 @@
 .\compilar.cmd Release
 ```
 
-O script gera os exemplos, compila o exemplo com janela e compila e roda os testes em Win32 e Win64. Qualquer falha
-encerra com erro. Para validar, o código de saída precisa ser **0**; o código 2 significa que os testes não rodaram
-(veja o README sobre o DUnitX). Os testes não abrem janelas.
+O script gera os exemplos, compila os exemplos com janela e de impressão e compila e roda os testes em Win32 e Win64.
+Qualquer falha encerra com erro. Para validar, o código de saída precisa ser **0**; o código 2 significa que os testes
+não rodaram (veja o README sobre o DUnitX). Os testes não abrem janelas e **não imprimem**.
 
 | Conjunto | O que garante |
 |---|---|
@@ -25,6 +25,13 @@ encerra com erro. Para validar, o código de saída precisa ser **0**; o código
 | `testes/Testes.Saidas.pas` | Quebra por palavra, parágrafo, saídas TXT e HTML e ausência de memória acumulada |
 | `testes/Testes.Codigos.pas` | Dígitos verificadores, barras de referência, conjuntos do Code 128 e o desenho dos códigos em todas as saídas |
 | `testes/Testes.QRCode.pas` | Dados, correção de erros e símbolos de referência, capacidades da norma e as 40 versões |
+| `testes/Testes.ESCPOS.pas` | Bytes de referência, páginas de código, linhas montadas, fontes, códigos, imagens de códigos e corte |
+| `testes/Testes.ESCP.pas` | Bytes de referência, densidades, altura da folha, largura e o que fica de fora |
+| `testes/Testes.Impressao.pas` | Configuração, posição na folha, trabalho do modo Windows em um bitmap e erros de envio |
+
+Os arquivos de referência ficam em `testes/referencias/*.hex`: bytes escritos à mão a partir da documentação dos
+comandos, com um comentário por comando. Ao mudar um gerador, confira o comando na documentação antes de mudar a
+referência.
 
 Toda correção de defeito começa por um teste que falha.
 
@@ -59,8 +66,6 @@ Na pré-visualização (`PreVisualizacaoRemalina.exe`), comparando cada relatór
 
 | Etapa | Conferência |
 |---|---|
-| Térmica | Imprimir o cupom e conferir largura, corte e acentos |
-| Matricial | Comparar os bytes com arquivos de referência; no papel, quando houver o aparelho |
 | NFC-e e NF-e | Somente XML de homologação ou fictício; nunca nota real no repositório |
 
 ## 4. Situação da pré-visualização (etapa 2)
@@ -145,7 +150,93 @@ Não foram registrados o aparelho usado nem se a leitura foi na tela ou no papel
 **Não verificado:** leitura na tela e no papel como conferências separadas; leitor físico dedicado; impressão pela
 biblioteca; HTML em Firefox e Safari; códigos coloridos. O GS1-128 não é atendido.
 
-## 7. Antes de publicar uma versão
+## 7. Situação da impressão (etapa 5)
+
+Conferido em 30/11/2026, no Delphi 10.2.
+
+**Em papel**, os três cupons de teste (`termica`, `imagem` e `windows`) foram enviados a uma Epson TM-T20 de 80 mm:
+
+- os três saíram impressos, com as letras acentuadas visíveis;
+- o celular leu o QR Code e os dois códigos de barras (EAN-13 e Code 128). Não foi registrado em quais cupons nem com
+  qual aplicativo.
+
+Com isso a etapa foi dada por concluída em 30/11/2026. Continuam em aberto os itens de "Não verificado", abaixo.
+
+**Sem papel:**
+
+- `compilar.cmd` em Debug e Release, Win32 e Win64: todos os testes aprovados, sem avisos do compilador.
+- Os PDF, HTML e TXT dos seis exemplos anteriores continuam idênticos aos da etapa 4.
+- Comandos ESC/P conferidos no *ESC/P Reference Manual* da Epson.
+- ESC/POS: os códigos dos comandos, os números das páginas de código e os números das simbologias foram conferidos na
+  referência rápida da Epson para a TM-T20II; as medidas (576 pontos, 48 e 64 colunas, 203 pontos por polegada), no
+  guia técnico da linha TM-T20.
+- Essa referência resumida não detalha as trocas de conjunto do Code 128 (`{A`, `{B`, `{C`, `{S`) nem os parâmetros
+  do QR Code (`GS ( k`) e da imagem (`GS v 0`): para eles, a confirmação é a leitura no papel.
+- Modo Windows: com as medidas informadas pelos drivers Epson TM-T (180 e 203 dpi), o cupom de teste sai em escala
+  real. O desenho feito em bitmap com essas medidas teve os três códigos lidos pelo ZXing 3.5.4 (usado só nesta
+  conferência, fora do repositório), assim como os três códigos enviados como imagem em ESC/POS.
+
+**Não verificado:** na térmica, a régua inteira em uma linha, cada acento comparado com o PDF, estilos, caixas,
+alinhamento, corte e o tamanho do cupom no modo Windows; a troca temporária de conjunto do Code 128 (`{S`), que o
+cupom não usa; impressora matricial (não há aparelho); bobina de 58 mm; impressora a laser ou jato de tinta; papel A4
+deitado; várias cópias em impressora real; envio por porta serial ou rede; drivers do tipo "v4".
+
+### Roteiro de conferência na térmica de 80 mm
+
+Gasta cerca de 20 cm de bobina por cupom. Na pasta do projeto:
+
+```powershell
+.\compilar.cmd
+```
+
+```powershell
+.\bin\Win32\Debug\ImpressaoRemalina.exe listar
+```
+
+Troque `NOME` pelo nome da fila que está ligada à impressora.
+
+```powershell
+.\bin\Win32\Debug\ImpressaoRemalina.exe imprimir termica "NOME"
+```
+
+```powershell
+.\bin\Win32\Debug\ImpressaoRemalina.exe imprimir imagem "NOME"
+```
+
+```powershell
+.\bin\Win32\Debug\ImpressaoRemalina.exe imprimir windows "NOME"
+```
+
+Compare com `exemplos\saida\termica.pdf`.
+
+**`termica` (ESC/POS, códigos pela impressora)**
+
+- [ ] Largura: a régua de 48 dígitos sai inteira em **uma** linha, e "coluna 48 -->|" termina na borda direita (se a
+  régua quebrar, a impressora pode estar no modo de 42 colunas)
+- [ ] Acentos: as duas linhas de letras acentuadas iguais às do PDF, inclusive Ã, Õ e Ç
+- [ ] Negrito, sublinhado, expandido e condensado distintos; esquerda, centro e direita alinhados
+- [ ] Caixas fechadas, com as linhas verticais na mesma coluna; a caixa dupla com duas linhas
+- [ ] Valores alinhados à direita
+- [ ] EAN-13 lido: `2000000123455`
+- [ ] Code 128 lido: `Remalina 123456`
+- [ ] QR Code lido, com os acentos da frase
+- [ ] Nenhum texto estranho antes, entre ou depois dos códigos
+- [ ] Corte depois da linha dupla final, sem cortar o texto
+
+**`imagem` (ESC/POS, códigos como imagem)**
+
+- [ ] Os três códigos lidos, na mesma posição
+
+**`windows` (driver)**
+
+- [ ] Igual ao PDF, na largura inteira da bobina (com o driver de outra resolução, sai menor ou cortado)
+- [ ] Os três códigos lidos
+- [ ] Papel avançado e cortado conforme o driver
+
+Para cada item com problema, anote o modelo, a forma de impressão e o que saiu. Uma foto ajuda; não a inclua no
+repositório se mostrar algo além do cupom de teste.
+
+## 8. Antes de publicar uma versão
 
 - [ ] `compilar.cmd` sem erros nem avisos novos, em Debug e Release
 - [ ] Conferência visual feita

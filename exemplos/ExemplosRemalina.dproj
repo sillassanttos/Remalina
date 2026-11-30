@@ -58,9 +58,11 @@
         <DCCReference Include="..\src\Remalina.Saida.PDF.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.HTML.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.TXT.pas"/>
+        <DCCReference Include="..\src\Remalina.Saida.Grade.pas"/>
         <DCCReference Include="Exemplos.Marca.pas"/>
         <DCCReference Include="Exemplos.Catalogo.pas"/>
         <DCCReference Include="Exemplos.Codigos.pas"/>
+        <DCCReference Include="Exemplos.Termica.pas"/>
         <DCCReference Include="Exemplos.Relatorios.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

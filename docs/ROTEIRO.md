@@ -6,8 +6,8 @@
 | 2 | Pré-visualização com zoom e navegação | A tela mostra o mesmo que o PDF | **Concluída** |
 | 3 | HTML, TXT, imagens, faixas (grupo e total) e quebra de texto por palavra | Exemplos reproduzidos nas novas saídas | **Concluída** |
 | 4 | EAN-13, EAN-8, Code 128, ITF, Code 39 e QR Code | Dígitos testados e leitura conferida em aparelho | **Concluída** |
-| 5 | Impressora do Windows, ESC/POS, ESC/P e configuração de impressão | Cupom impresso em térmica; bytes ESC/P conferidos | Próxima |
-| 6 | DANFE NFC-e a partir do XML autorizado | Conferido com XML de homologação | Pendente |
+| 5 | Impressora do Windows, ESC/POS, ESC/P e configuração de impressão | Cupom impresso em térmica; bytes ESC/P conferidos | **Concluída** |
+| 6 | DANFE NFC-e a partir do XML autorizado | Conferido com XML de homologação | Próxima |
 | 7 | DANFE NF-e a partir do XML autorizado | Idem, no leiaute vigente na data | Pendente |
 | 8 | Ícones, logotipo da empresa e exemplos mestre-detalhe | Itens da [lista da etapa 8](#etapa-8-ícones-logotipo-e-relatórios-complexos) concluídos | Pendente (mais adiante) |
 
@@ -47,14 +47,16 @@ arquivo de origem versionado.
 
 ## Observações para as próximas etapas
 
-- **Saídas gráficas:** estender `TPintor` (`Remalina.Desenho`) em vez de repetir as regras. A impressora do Windows
-  pode partir de `Remalina.Saida.GDI`, que ainda não foi testada em impressora.
-- **Impressão dos códigos:** `TComandoBarras` e `TComandoQR` guardam a simbologia, os dados e o desenho pronto, para
-  a impressora térmica poder usar os comandos próprios dela.
+- **Saídas gráficas:** estender `TPintor` (`Remalina.Desenho`) em vez de repetir as regras.
+- **Saídas em caracteres:** partir de `Remalina.Saida.Grade`.
+- **Impressão:** o que depende do aparelho só vale depois da conferência em papel
+  ([roteiro](VALIDACAO.md#7-situação-da-impressão-etapa-5)).
 - **Fiscal:** a biblioteca apenas desenha o documento auxiliar. Não assina nem transmite. Conferir a nota técnica
   vigente antes de começar.
 
 ## Ideias de primeiras contribuições
 
 - Salvar em HTML e TXT também pela janela de pré-visualização
+- Botão para imprimir na pré-visualização e janela de configuração de impressão
+- Imagens (logotipo) em ESC/POS e códigos de barras gráficos em ESC/P
 - Mais exemplos (recibo, etiqueta, régua para formulários)

@@ -20,7 +20,7 @@ precisa dizer o que quebrou.
 
 ## Publicar uma versão
 
-1. Cumprir o item 7 de [VALIDACAO.md](VALIDACAO.md).
+1. Cumprir o item 8 de [VALIDACAO.md](VALIDACAO.md).
 2. Mover o trecho "Não publicado" do `CHANGELOG.md` para a nova versão, com a data.
 3. Integrar na `main`, criar a etiqueta `vX.Y.Z` e a *release* no GitHub.
 
@@ -34,8 +34,10 @@ próprio em repositório público permitiria que código de terceiros rodasse na
 
 - Mínimo: Delphi 10.2 Tokyo. Win32 e Win64.
 - Não usar recursos de linguagem mais novos que o mínimo.
-- Units do núcleo não dependem de VCL nem de FMX. Só `Remalina.Preview` usa a VCL, e só `Remalina.Saida.GDI` e ela
-  usam a API do Windows.
+- Units do núcleo não dependem de VCL nem de FMX. Só `Remalina.Preview` usa a VCL, e só `Remalina.Saida.GDI`,
+  `Remalina.Impressao.Windows` e ela usam a API do Windows.
+- As páginas de código das impressoras (850, 858, 860 e 1252) vêm da conversão da RTL, que no Windows usa as tabelas
+  do sistema.
 
 ## Dependências
 

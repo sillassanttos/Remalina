@@ -15,12 +15,14 @@ uses
   Remalina.Saida.PDF in '..\src\Remalina.Saida.PDF.pas',
   Remalina.Saida.HTML in '..\src\Remalina.Saida.HTML.pas',
   Remalina.Saida.TXT in '..\src\Remalina.Saida.TXT.pas',
+  Remalina.Saida.Grade in '..\src\Remalina.Saida.Grade.pas',
   Remalina.Saida.GDI in '..\src\Remalina.Saida.GDI.pas',
   Remalina.Preview.Calculos in '..\src\Remalina.Preview.Calculos.pas',
   Remalina.Preview in '..\src\Remalina.Preview.pas',
   Exemplos.Marca in 'Exemplos.Marca.pas',
   Exemplos.Catalogo in 'Exemplos.Catalogo.pas',
   Exemplos.Codigos in 'Exemplos.Codigos.pas',
+  Exemplos.Termica in 'Exemplos.Termica.pas',
   Exemplos.Relatorios in 'Exemplos.Relatorios.pas',
   Exemplos.Janela in 'Exemplos.Janela.pas';
 
