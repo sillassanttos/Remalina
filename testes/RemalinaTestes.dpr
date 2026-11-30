@@ -9,10 +9,15 @@ uses
   DUnitX.Loggers.Console,
   Remalina.Tipos in '..\src\Remalina.Tipos.pas',
   Remalina.Documento in '..\src\Remalina.Documento.pas',
+  Remalina.Desenho in '..\src\Remalina.Desenho.pas',
+  Remalina.Saida.GDI in '..\src\Remalina.Saida.GDI.pas',
+  Remalina.Preview.Calculos in '..\src\Remalina.Preview.Calculos.pas',
   Remalina.Relatorio in '..\src\Remalina.Relatorio.pas',
   Remalina.Saida.PDF in '..\src\Remalina.Saida.PDF.pas',
   Testes.Relatorio in 'Testes.Relatorio.pas',
-  Testes.PDF in 'Testes.PDF.pas';
+  Testes.PDF in 'Testes.PDF.pas',
+  Testes.Desenho in 'Testes.Desenho.pas',
+  Testes.Preview in 'Testes.Preview.pas';
 
 var
   Executor: ITestRunner;

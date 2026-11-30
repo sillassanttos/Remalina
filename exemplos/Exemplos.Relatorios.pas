@@ -3,6 +3,20 @@ unit Exemplos.Relatorios;
 
 interface
 
+uses
+  Remalina.Relatorio;
+
+type
+  TExemplo = (exListagem, exPedido, exCupom, exEstilos);
+
+const
+  NomeDoExemplo: array[TExemplo] of string = ('Listagem de clientes', 'Pedido', 'Cupom',
+    'Estilos');
+  ArquivoDoExemplo: array[TExemplo] of string = ('listagem.pdf', 'pedido.pdf', 'cupom.pdf',
+    'estilos.pdf');
+
+/// Monta um dos relatórios, já finalizado. Quem chama libera o objeto.
+function MontarExemplo(AExemplo: TExemplo): TRemalina;
 /// Gera os PDFs de exemplo na pasta informada.
 procedure GerarExemplos(const APasta: string);
 
@@ -10,7 +24,7 @@ implementation
 
 uses
   System.SysUtils, System.IOUtils,
-  Remalina.Tipos, Remalina.Relatorio;
+  Remalina.Tipos;
 
 type
   /// Listagem com agrupamento, subtotais, faixas alternadas e "Página X de Y".
@@ -21,7 +35,7 @@ type
     procedure Rodape(ARel: TRemalina; ANumeroPagina: Integer);
     procedure Reservar(ARel: TRemalina; ALinhas: Integer);
   public
-    procedure Gerar(const AArquivo: string);
+    procedure Montar(ARel: TRemalina);
   end;
 
 procedure TListagemClientes.Cabecalho(ARel: TRemalina; ANumeroPagina: Integer);
@@ -51,229 +65,235 @@ begin
     ARel.NovaPagina;
 end;
 
-procedure TListagemClientes.Gerar(const AArquivo: string);
+procedure TListagemClientes.Montar(ARel: TRemalina);
 const
   Cidades: array[0..3] of string = ('Cidade Alfa', 'Cidade Beta', 'Cidade Gama', 'Cidade Delta');
   PorCidade = 28;
 var
-  Rel: TRemalina;
   Cidade, I, Codigo, Pagina: Integer;
   Quantia, Subtotal, Total: Currency;
 begin
-  Rel := TRemalina.Create;
-  try
-    Rel.Titulo := 'Relatório de clientes';
-    Rel.ConfigurarPagina(66, 96, cpp12, lpp6, paA4);
-    Rel.AoIniciarPagina := Cabecalho;
-    Rel.AoEncerrarPagina := Rodape;
-    Rel.Iniciar;
-    Codigo := 0;
-    Total := 0;
-    for Cidade := Low(Cidades) to High(Cidades) do
+  ARel.Titulo := 'Relatório de clientes';
+  ARel.ConfigurarPagina(66, 96, cpp12, lpp6, paA4);
+  ARel.AoIniciarPagina := Cabecalho;
+  ARel.AoEncerrarPagina := Rodape;
+  ARel.Iniciar;
+  Codigo := 0;
+  Total := 0;
+  for Cidade := Low(Cidades) to High(Cidades) do
+  begin
+    Reservar(ARel, 3);
+    ARel.Texto(FLinha, 1, Cidades[Cidade], [esNegrito], corVermelho);
+    Inc(FLinha);
+    Subtotal := 0;
+    for I := 1 to PorCidade do
     begin
-      Reservar(Rel, 3);
-      Rel.Texto(FLinha, 1, Cidades[Cidade], [esNegrito], corVermelho);
-      Inc(FLinha);
-      Subtotal := 0;
-      for I := 1 to PorCidade do
+      Pagina := ARel.PaginaAtual;
+      Reservar(ARel, 1);
+      // Se o grupo continuou em outra página, repete o nome da cidade.
+      if ARel.PaginaAtual <> Pagina then
       begin
-        Pagina := Rel.PaginaAtual;
-        Reservar(Rel, 1);
-        // Se o grupo continuou em outra página, repete o nome da cidade.
-        if Rel.PaginaAtual <> Pagina then
-        begin
-          Rel.Texto(FLinha, 1, Cidades[Cidade] + ' (continuação)', [esNegrito], corVermelho);
-          Inc(FLinha);
-        end;
-        Inc(Codigo);
-        Quantia := 100 + (Codigo * 7919 mod 250000) / 100;
-        if Odd(I) then
-          Rel.Preencher(FLinha, 1, FLinha, 96, corCinzaClaro);
-        Rel.Texto(FLinha, 1, Format('%.4d', [Codigo]));
-        Rel.Texto(FLinha, 10, Format('Cliente Exemplo %.3d', [Codigo]));
-        Rel.Texto(FLinha, 56, FormatDateTime('dd"/"mm"/"yyyy', EncodeDate(2026, 1, 1) + Codigo * 2));
-        Rel.Valor(FLinha, 96, Quantia);
-        Subtotal := Subtotal + Quantia;
+        ARel.Texto(FLinha, 1, Cidades[Cidade] + ' (continuação)', [esNegrito], corVermelho);
         Inc(FLinha);
       end;
-      Reservar(Rel, 3);
-      Rel.LinhaHorizontal(FLinha, 70, 96);
+      Inc(Codigo);
+      Quantia := 100 + (Codigo * 7919 mod 250000) / 100;
+      if Odd(I) then
+        ARel.Preencher(FLinha, 1, FLinha, 96, corCinzaClaro);
+      ARel.Texto(FLinha, 1, Format('%.4d', [Codigo]));
+      ARel.Texto(FLinha, 10, Format('Cliente Exemplo %.3d', [Codigo]));
+      ARel.Texto(FLinha, 56, FormatDateTime('dd"/"mm"/"yyyy', EncodeDate(2026, 1, 1) + Codigo * 2));
+      ARel.Valor(FLinha, 96, Quantia);
+      Subtotal := Subtotal + Quantia;
       Inc(FLinha);
-      Rel.TextoDireita(FLinha, 78, 'Total da cidade', [esNegrito]);
-      Rel.Valor(FLinha, 96, Subtotal, '#,##0.00', [esNegrito]);
-      Inc(FLinha, 2);
-      Total := Total + Subtotal;
     end;
-    Reservar(Rel, 2);
-    Rel.LinhaHorizontal(FLinha, 1, 96, trDuplo);
+    Reservar(ARel, 3);
+    ARel.LinhaHorizontal(FLinha, 70, 96);
     Inc(FLinha);
-    Rel.Texto(FLinha, 1, 'TOTAL GERAL', [esNegrito]);
-    Rel.Valor(FLinha, 96, Total, '#,##0.00', [esNegrito]);
-    Rel.ExportarPDF(AArquivo);
-  finally
-    Rel.Free;
+    ARel.TextoDireita(FLinha, 78, 'Total da cidade', [esNegrito]);
+    ARel.Valor(FLinha, 96, Subtotal, '#,##0.00', [esNegrito]);
+    Inc(FLinha, 2);
+    Total := Total + Subtotal;
   end;
+  Reservar(ARel, 2);
+  ARel.LinhaHorizontal(FLinha, 1, 96, trDuplo);
+  Inc(FLinha);
+  ARel.Texto(FLinha, 1, 'TOTAL GERAL', [esNegrito]);
+  ARel.Valor(FLinha, 96, Total, '#,##0.00', [esNegrito]);
+  // Finaliza aqui, enquanto os eventos deste objeto ainda existem.
+  ARel.Finalizar;
+  ARel.AoIniciarPagina := nil;
+  ARel.AoEncerrarPagina := nil;
 end;
 
 /// Formulário com caixas e colunas, no estilo de formulário pré-impresso.
-procedure GerarPedido(const AArquivo: string);
+procedure MontarPedido(ARel: TRemalina);
 const
   Produtos: array[0..5] of string = ('Papel para formulário contínuo', 'Fita para impressora',
     'Bobina térmica 80 mm', 'Etiqueta adesiva', 'Cabo de comunicação', 'Suporte de mesa');
 var
-  Rel: TRemalina;
   I, Linha, Quantidade: Integer;
   Preco, Total: Currency;
 begin
-  Rel := TRemalina.Create;
-  try
-    Rel.Titulo := 'Pedido de demonstração';
-    Rel.ConfigurarPagina(40, 80, cpp10, lpp6, paA4);
-    Rel.Iniciar;
+  ARel.Titulo := 'Pedido de demonstração';
+  ARel.ConfigurarPagina(40, 80, cpp10, lpp6, paA4);
+  ARel.Iniciar;
 
-    Rel.Caixa(1, 1, 5, 80, trDuplo);
-    Rel.Texto(2, 3, 'EMPRESA DEMONSTRAÇÃO', [esNegrito, esExpandido]);
-    Rel.Texto(4, 3, 'Documento de exemplo, sem valor fiscal', [esItalico]);
-    Rel.TextoDireita(2, 78, 'PEDIDO 000123', [esNegrito], corVermelho);
+  ARel.Caixa(1, 1, 5, 80, trDuplo);
+  ARel.Texto(2, 3, 'EMPRESA DEMONSTRAÇÃO', [esNegrito, esExpandido]);
+  ARel.Texto(4, 3, 'Documento de exemplo, sem valor fiscal', [esItalico]);
+  ARel.TextoDireita(2, 78, 'PEDIDO 000123', [esNegrito], corVermelho);
 
-    Rel.Caixa(7, 1, 11, 80);
-    Rel.Texto(8, 3, 'Cliente: Cliente Exemplo 001');
-    Rel.Texto(9, 3, 'Cidade.: Cidade Alfa');
-    Rel.Texto(10, 3, 'Emissão: 01/01/2026');
+  ARel.Caixa(7, 1, 11, 80);
+  ARel.Texto(8, 3, 'Cliente: Cliente Exemplo 001');
+  ARel.Texto(9, 3, 'Cidade.: Cidade Alfa');
+  ARel.Texto(10, 3, 'Emissão: 01/01/2026');
 
-    Rel.Caixa(13, 1, 31, 80);
-    Rel.Preencher(14, 2, 14, 79, corCinzaClaro);
-    Rel.Texto(14, 3, 'Produto', [esNegrito]);
-    Rel.TextoDireita(14, 50, 'Qtd', [esNegrito]);
-    Rel.TextoDireita(14, 64, 'Unitário', [esNegrito]);
-    Rel.TextoDireita(14, 78, 'Subtotal', [esNegrito]);
-    Rel.LinhaHorizontal(15, 1, 80);
-    Rel.LinhaVertical(44, 13, 31);
-    Rel.LinhaVertical(52, 13, 31);
-    Rel.LinhaVertical(66, 13, 31);
+  ARel.Caixa(13, 1, 31, 80);
+  ARel.Preencher(14, 2, 14, 79, corCinzaClaro);
+  ARel.Texto(14, 3, 'Produto', [esNegrito]);
+  ARel.TextoDireita(14, 50, 'Qtd', [esNegrito]);
+  ARel.TextoDireita(14, 64, 'Unitário', [esNegrito]);
+  ARel.TextoDireita(14, 78, 'Subtotal', [esNegrito]);
+  ARel.LinhaHorizontal(15, 1, 80);
+  ARel.LinhaVertical(44, 13, 31);
+  ARel.LinhaVertical(52, 13, 31);
+  ARel.LinhaVertical(66, 13, 31);
 
-    Linha := 16;
-    Total := 0;
-    for I := Low(Produtos) to High(Produtos) do
-    begin
-      Quantidade := I + 1;
-      Preco := 10 * (I + 1);
-      Rel.Texto(Linha, 3, Produtos[I]);
-      Rel.Valor(Linha, 50, Quantidade, '0');
-      Rel.Valor(Linha, 64, Preco);
-      Rel.Valor(Linha, 78, Quantidade * Preco);
-      Total := Total + Quantidade * Preco;
-      Inc(Linha);
-    end;
-
-    Rel.Caixa(33, 50, 35, 80, trDuplo);
-    Rel.Texto(34, 52, 'TOTAL R$', [esNegrito]);
-    Rel.Valor(34, 78, Total, '#,##0.00', [esNegrito]);
-    Rel.ExportarPDF(AArquivo);
-  finally
-    Rel.Free;
+  Linha := 16;
+  Total := 0;
+  for I := Low(Produtos) to High(Produtos) do
+  begin
+    Quantidade := I + 1;
+    Preco := 10 * (I + 1);
+    ARel.Texto(Linha, 3, Produtos[I]);
+    ARel.Valor(Linha, 50, Quantidade, '0');
+    ARel.Valor(Linha, 64, Preco);
+    ARel.Valor(Linha, 78, Quantidade * Preco);
+    Total := Total + Quantidade * Preco;
+    Inc(Linha);
   end;
+
+  ARel.Caixa(33, 50, 35, 80, trDuplo);
+  ARel.Texto(34, 52, 'TOTAL R$', [esNegrito]);
+  ARel.Valor(34, 78, Total, '#,##0.00', [esNegrito]);
+  ARel.Finalizar;
 end;
 
 /// Cupom para bobina de 80 mm: a altura da página acompanha a quantidade de itens.
-procedure GerarCupom(const AArquivo: string);
+procedure MontarCupom(ARel: TRemalina);
 const
   Itens = 8;
 var
-  Rel: TRemalina;
   I, Linha: Integer;
   Total: Currency;
 begin
-  Rel := TRemalina.Create;
-  try
-    Rel.Titulo := 'Cupom de demonstração';
-    Rel.ConfigurarPagina(Itens + 12, 48, cpp17, lpp8);
-    Rel.Iniciar;
-    Rel.TextoCentralizado(1, 1, 48, 'LOJA DEMONSTRAÇÃO', [esNegrito, esExpandido]);
-    Rel.TextoCentralizado(3, 1, 48, 'Cupom de exemplo - sem valor fiscal');
-    Rel.LinhaHorizontal(4, 1, 48);
-    Rel.Texto(5, 1, 'Item  Descrição');
-    Rel.TextoDireita(5, 48, 'Valor');
-    Rel.LinhaHorizontal(6, 1, 48);
-    Linha := 7;
-    Total := 0;
-    for I := 1 to Itens do
-    begin
-      Rel.Texto(Linha, 1, Format('%.3d   Produto de exemplo %d', [I, I]));
-      Rel.Valor(Linha, 48, I * 5);
-      Total := Total + I * 5;
-      Inc(Linha);
-    end;
-    Rel.LinhaHorizontal(Linha, 1, 48);
-    Rel.Texto(Linha + 1, 1, 'TOTAL R$', [esNegrito, esExpandido]);
-    Rel.Valor(Linha + 1, 48, Total, '#,##0.00', [esNegrito, esExpandido]);
-    Rel.TextoCentralizado(Linha + 4, 1, 48, 'Obrigado pela preferência');
-    Rel.ExportarPDF(AArquivo);
-  finally
-    Rel.Free;
+  ARel.Titulo := 'Cupom de demonstração';
+  ARel.ConfigurarPagina(Itens + 12, 48, cpp17, lpp8);
+  ARel.Iniciar;
+  ARel.TextoCentralizado(1, 1, 48, 'LOJA DEMONSTRAÇÃO', [esNegrito, esExpandido]);
+  ARel.TextoCentralizado(3, 1, 48, 'Cupom de exemplo - sem valor fiscal');
+  ARel.LinhaHorizontal(4, 1, 48);
+  ARel.Texto(5, 1, 'Item  Descrição');
+  ARel.TextoDireita(5, 48, 'Valor');
+  ARel.LinhaHorizontal(6, 1, 48);
+  Linha := 7;
+  Total := 0;
+  for I := 1 to Itens do
+  begin
+    ARel.Texto(Linha, 1, Format('%.3d   Produto de exemplo %d', [I, I]));
+    ARel.Valor(Linha, 48, I * 5);
+    Total := Total + I * 5;
+    Inc(Linha);
   end;
+  ARel.LinhaHorizontal(Linha, 1, 48);
+  ARel.Texto(Linha + 1, 1, 'TOTAL R$', [esNegrito, esExpandido]);
+  ARel.Valor(Linha + 1, 48, Total, '#,##0.00', [esNegrito, esExpandido]);
+  ARel.TextoCentralizado(Linha + 4, 1, 48, 'Obrigado pela preferência');
+  ARel.Finalizar;
 end;
 
 /// Mostruário de densidades, estilos, alinhamentos, cores e traços.
-procedure GerarEstilos(const AArquivo: string);
+procedure MontarEstilos(ARel: TRemalina);
 const
   Densidades: array[0..4] of TEstilo = (es10cpp, es12cpp, es15cpp, es17cpp, es20cpp);
   Nomes: array[0..4] of string = ('10 cpp', '12 cpp', '15 cpp', '17 cpp', '20 cpp');
 var
-  Rel: TRemalina;
   I: Integer;
 begin
-  Rel := TRemalina.Create;
+  ARel.Titulo := 'Estilos';
+  ARel.ConfigurarPagina(45, 80, cpp10, lpp6, paA4);
+  ARel.Iniciar;
+  for I := 1 to 80 do
+    ARel.Texto(1, I, IntToStr(I mod 10), [], corCinza);
+
+  for I := 0 to 4 do
+    ARel.Texto(3 + I, 1, Nomes[I] + ': The quick brown fox - ação, coração, pão',
+      [Densidades[I]]);
+
+  ARel.Texto(9, 1, 'Normal');
+  ARel.Texto(10, 1, 'Negrito', [esNegrito]);
+  ARel.Texto(11, 1, 'Itálico', [esItalico]);
+  ARel.Texto(12, 1, 'Sublinhado', [esSublinhado]);
+  ARel.Texto(13, 1, 'Expandido', [esExpandido]);
+  ARel.Texto(14, 1, 'Tudo junto', [esNegrito, esItalico, esSublinhado, esExpandido], corAzul);
+
+  ARel.LinhaVertical(40, 16, 22, trSimples, corCinza);
+  ARel.Texto(17, 40, 'Esquerda');
+  ARel.TextoDireita(19, 40, 'Direita');
+  ARel.TextoCentralizado(21, 20, 60, 'Centralizado');
+
+  ARel.Caixa(24, 1, 28, 24);
+  ARel.TextoCentralizado(26, 1, 24, 'Caixa simples');
+  ARel.Caixa(24, 28, 28, 52, trDuplo, corVerde);
+  ARel.TextoCentralizado(26, 28, 52, 'Caixa dupla', [], corVerde);
+  ARel.Preencher(24, 56, 28, 80, corCinzaClaro);
+  ARel.TextoCentralizado(26, 56, 80, 'Fundo');
+  ARel.LinhaHorizontal(31, 1, 80);
+  ARel.LinhaHorizontal(33, 1, 80, trDuplo, corVermelho);
+  ARel.Finalizar;
+end;
+
+function MontarExemplo(AExemplo: TExemplo): TRemalina;
+var
+  Listagem: TListagemClientes;
+begin
+  Result := TRemalina.Create;
   try
-    Rel.Titulo := 'Estilos';
-    Rel.ConfigurarPagina(45, 80, cpp10, lpp6, paA4);
-    Rel.Iniciar;
-    for I := 1 to 80 do
-      Rel.Texto(1, I, IntToStr(I mod 10), [], corCinza);
-
-    for I := 0 to 4 do
-      Rel.Texto(3 + I, 1, Nomes[I] + ': The quick brown fox - ação, coração, pão',
-        [Densidades[I]]);
-
-    Rel.Texto(9, 1, 'Normal');
-    Rel.Texto(10, 1, 'Negrito', [esNegrito]);
-    Rel.Texto(11, 1, 'Itálico', [esItalico]);
-    Rel.Texto(12, 1, 'Sublinhado', [esSublinhado]);
-    Rel.Texto(13, 1, 'Expandido', [esExpandido]);
-    Rel.Texto(14, 1, 'Tudo junto', [esNegrito, esItalico, esSublinhado, esExpandido], corAzul);
-
-    Rel.LinhaVertical(40, 16, 22, trSimples, corCinza);
-    Rel.Texto(17, 40, 'Esquerda');
-    Rel.TextoDireita(19, 40, 'Direita');
-    Rel.TextoCentralizado(21, 20, 60, 'Centralizado');
-
-    Rel.Caixa(24, 1, 28, 24);
-    Rel.TextoCentralizado(26, 1, 24, 'Caixa simples');
-    Rel.Caixa(24, 28, 28, 52, trDuplo, corVerde);
-    Rel.TextoCentralizado(26, 28, 52, 'Caixa dupla', [], corVerde);
-    Rel.Preencher(24, 56, 28, 80, corCinzaClaro);
-    Rel.TextoCentralizado(26, 56, 80, 'Fundo');
-    Rel.LinhaHorizontal(31, 1, 80);
-    Rel.LinhaHorizontal(33, 1, 80, trDuplo, corVermelho);
-    Rel.ExportarPDF(AArquivo);
-  finally
-    Rel.Free;
+    case AExemplo of
+      exListagem:
+        begin
+          Listagem := TListagemClientes.Create;
+          try
+            Listagem.Montar(Result);
+          finally
+            Listagem.Free;
+          end;
+        end;
+      exPedido: MontarPedido(Result);
+      exCupom: MontarCupom(Result);
+      exEstilos: MontarEstilos(Result);
+    end;
+  except
+    Result.Free;
+    raise;
   end;
 end;
 
 procedure GerarExemplos(const APasta: string);
 var
-  Listagem: TListagemClientes;
+  Exemplo: TExemplo;
+  Rel: TRemalina;
 begin
-  Listagem := TListagemClientes.Create;
-  try
-    Listagem.Gerar(TPath.Combine(APasta, 'listagem.pdf'));
-  finally
-    Listagem.Free;
+  for Exemplo := Low(TExemplo) to High(TExemplo) do
+  begin
+    Rel := MontarExemplo(Exemplo);
+    try
+      Rel.ExportarPDF(TPath.Combine(APasta, ArquivoDoExemplo[Exemplo]));
+    finally
+      Rel.Free;
+    end;
   end;
-  GerarPedido(TPath.Combine(APasta, 'pedido.pdf'));
-  GerarCupom(TPath.Combine(APasta, 'cupom.pdf'));
-  GerarEstilos(TPath.Combine(APasta, 'estilos.pdf'));
 end;
 
 end.

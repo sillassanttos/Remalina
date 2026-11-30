@@ -1,10 +1,11 @@
 # Remalina
 
-Relatórios em estilo matricial para Delphi: você monta a página por **linha e coluna**, no código, e gera o PDF.
-Sem componentes para instalar na IDE, sem bibliotecas externas para gerar o PDF.
+Relatórios em estilo matricial para Delphi: você monta a página por **linha e coluna**, no código, vê na tela e gera o
+PDF. Sem componentes para instalar na IDE, sem bibliotecas externas.
 
-*English: Remalina is a small, dependency-free Delphi library to build dot-matrix style reports (row/column layout)
-and export them to PDF. Code, API and documentation are in Brazilian Portuguese. Early development.*
+*English: Remalina is a small, dependency-free Delphi library to build dot-matrix style reports (row/column layout),
+preview them on screen (VCL) and export them to PDF. Code, API and documentation are in Brazilian Portuguese. Early
+development.*
 
 > **Em desenvolvimento.** A API ainda pode mudar antes da versão 1.0.
 
@@ -19,11 +20,12 @@ and export them to PDF. Code, API and documentation are in Brazilian Portuguese.
 - Cabeçalho e rodapé por eventos de página, com "Página X de Y"
 - Papel A4, carta ou do tamanho da grade (formulário contínuo, bobina, etiqueta)
 - Exportação para PDF
+- Pré-visualização na tela, com zoom, navegação entre páginas e botão para salvar em PDF (VCL)
 
 ## O que está no [roteiro](docs/ROTEIRO.md)
 
-Pré-visualização, HTML, TXT, imagens, códigos de barras, QR Code, impressão em matricial e térmica e, por último,
-DANFE de NFC-e e NF-e.
+HTML, TXT, imagens, códigos de barras, QR Code, impressão em matricial e térmica e, por último, DANFE de NFC-e e
+NF-e.
 
 ## Começando
 
@@ -35,7 +37,12 @@ cd Remalina
 .\compilar.cmd
 ```
 
-O script gera os PDFs de exemplo em `exemplos\saida\` e roda os testes.
+O script gera os PDFs de exemplo em `exemplos\saida\`, compila o exemplo com janela e roda os testes. Para ver a
+pré-visualização, abra o exemplo:
+
+```powershell
+.\bin\Win32\Debug\PreVisualizacaoRemalina.exe
+```
 
 **Testes:** o Delphi 10.2 não traz o [DUnitX](https://github.com/VSoftTechnologies/DUnitX) para Win32. Baixe os fontes,
 copie `ambiente.exemplo.cmd` para `local\ambiente.cmd` e indique a pasta em `DUNITX`. Sem isso, o script gera os
@@ -68,6 +75,14 @@ begin
   end;
 end;
 ```
+
+Para mostrar o relatório na tela em um programa VCL, acrescente `Remalina.Preview` ao `uses` e chame:
+
+```pascal
+PreVisualizar(Rel);
+```
+
+Nada é impresso. Quem só gera PDF não precisa dessa unit, e o programa não passa a depender da VCL.
 
 Veja o [guia de uso](docs/GUIA.md) e os relatórios completos em
 [`exemplos/Exemplos.Relatorios.pas`](exemplos/Exemplos.Relatorios.pas).

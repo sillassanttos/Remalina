@@ -344,19 +344,14 @@ end;
 
 procedure TRemalina.ExportarPDF(const AArquivo: string);
 var
-  Memoria: TMemoryStream;
-  Pasta: string;
+  Exportador: TExportadorPDF;
 begin
-  // Gera em memória para não deixar arquivo pela metade se algo falhar.
-  Memoria := TMemoryStream.Create;
+  Finalizar;
+  Exportador := TExportadorPDF.Create;
   try
-    SalvarPDF(Memoria);
-    Pasta := ExtractFilePath(ExpandFileName(AArquivo));
-    if not ForceDirectories(Pasta) then
-      raise ERemalina.CreateFmt('Não foi possível criar a pasta "%s".', [Pasta]);
-    Memoria.SaveToFile(AArquivo);
+    Exportador.SalvarEmArquivo(FDocumento, AArquivo);
   finally
-    Memoria.Free;
+    Exportador.Free;
   end;
 end;
 
