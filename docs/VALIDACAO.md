@@ -28,6 +28,7 @@ não rodaram (veja o README sobre o DUnitX). Os testes não abrem janelas e **n�
 | `testes/Testes.ESCPOS.pas` | Bytes de referência, páginas de código, linhas montadas, fontes, códigos, imagens de códigos e corte |
 | `testes/Testes.ESCP.pas` | Bytes de referência, densidades, altura da folha, largura e o que fica de fora |
 | `testes/Testes.Impressao.pas` | Configuração, posição na folha, trabalho do modo Windows em um bitmap e erros de envio |
+| `testes/Testes.DANFE.NFCe.pas` | Leitura do XML, formatação, divisões do DANFE, contingência, tamanho do QR Code, larguras e saídas |
 
 Os arquivos de referência ficam em `testes/referencias/*.hex`: bytes escritos à mão a partir da documentação dos
 comandos, com um comentário por comando. Ao mudar um gerador, confira o comando na documentação antes de mudar a
@@ -46,6 +47,8 @@ Abra os PDFs de `exemplos\saida\` em pelo menos um leitor de PDF e no navegador,
 - [ ] `catalogo.pdf`: três páginas, logotipo, descrições quebradas por palavra, cabeçalhos "(continuação)", totais por
   subcategoria e categoria e resumo no fim
 - [ ] `codigos.pdf`: seis códigos de barras e dois QR Codes, todos lidos por um aparelho (veja a seção 6)
+- [ ] `danfe-nfce.pdf` e `danfe-nfce-contingencia.pdf`: divisões na ordem do manual, QR Code centralizado e lido
+  (veja a seção 8)
 - [ ] Acentos corretos em todos
 
 Nos arquivos `.html` e `.txt` da mesma pasta:
@@ -236,7 +239,113 @@ Compare com `exemplos\saida\termica.pdf`.
 Para cada item com problema, anote o modelo, a forma de impressão e o que saiu. Uma foto ajuda; não a inclua no
 repositório se mostrar algo além do cupom de teste.
 
-## 8. Antes de publicar uma versão
+## 8. Situação do DANFE NFC-e (etapa 6)
+
+Implementado em 30/11/2026, no Delphi 10.2. **A etapa não está concluída:** falta conferir com XML de homologação.
+
+**Documentos seguidos** (Portal Nacional da NF-e, lidos em 30/11/2026): Manual de Padrões do DANFE NFC-e e QR Code
+6.0; Contingência off-line para NFC-e 2.0; NT 2025.001 v1.03; NT 2025.002 v1.53 (não altera o DANFE: anuncia as
+mudanças para uma versão futura); NT 2026.004 v1.01; NT 2026.010 v1.00 (só NF-e); IT 2024.002 v1.11 e a tabela de
+meios de pagamento publicada em 06/03/2026.
+
+**Em papel** (30/11/2026): o exemplo fictício de emissão normal foi enviado uma vez em ESC/POS, com o QR Code
+desenhado pela própria impressora, a uma Epson TM-T20 de 80 mm. A resposta à lista de conferência (corte, margens,
+acentos, chave de acesso em uma linha, valores, tamanho do QR Code e leitura dele pelo celular) foi "saiu certo". Não
+foram registrados o resultado item por item, a medida do QR Code nem o aparelho usado.
+
+**Conferido, só com XML fictício:**
+
+- `compilar.cmd` em Debug e Release, Win32 e Win64: todos os testes aprovados, sem avisos do compilador.
+- XML dos dois exemplos validado contra o esquema da NF-e (pacote PL 010h, fora do repositório), com uma assinatura
+  sem valor acrescentada só para a validação: os únicos apontamentos são os valores fictícios `cUF` 00 e `UF` XX.
+- PDF dos dois exemplos e HTML do exemplo normal comparados a olho com as figuras do manual.
+- O exemplo de contingência aberto na pré-visualização, em "Página inteira" (83%), com o mesmo conteúdo do PDF.
+- QR Code lido pelo ZXing 3.5.4 (usado só nesta conferência, fora do repositório):
+
+| Origem | Exemplo normal | Contingência |
+|---|---|---|
+| HTML capturado pelo Edge, 1.260 pixels | lido | lido |
+| Desenho do Windows (como na pré-visualização) a 203 dpi | lido | lido |
+| Imagem enviada em ESC/POS | lido | lido |
+| PDF pelo leitor do Windows, 567 pixels de largura | lido | **não lido** (cerca de 3,2 pixels por módulo) |
+| PDF pelo leitor do Windows, 850, 1.134 e 1.500 pixels | não testado | lido |
+
+**Escolhas em pontos que o manual não define.** Confira se servem ao seu estado:
+
+- QR Code sempre centralizado (o manual também permite na lateral).
+- Nota de contingência já autorizada: sem "Pendente de autorização" e com o protocolo.
+- "Valor a Pagar" também quando o valor da nota difere do total sem desconto nem acréscimo.
+- "Valor total" é a soma de produtos e serviços do XML.
+- Datas no fuso da data de emissão.
+- Com `vNFTot` (reforma tributária) diferente de `vNF`, sai o `vNF`, com aviso.
+- A mensagem da SEFAZ no protocolo (`xMsg`) é impressa.
+
+**Não atendido:** contingência EPEC; papel A4; logotipo; QR Code na lateral; desconto e frete por item; mensagens
+próprias depois do DANFE; situação de cancelamento; verificação da assinatura.
+
+**Não verificado:** XML de homologação ou de qualquer emissor real; regras e endereços de cada estado; em papel, o
+cupom de contingência, as formas `imagem` e `windows` e a bobina de 58 mm; QR Code de homologação abrindo a consulta;
+leitura do QR Code na tela; HTML em outros navegadores.
+
+### Roteiro de conferência com XML de homologação
+
+Guarde o XML em `local\nfce\`, que não vai para o repositório. Não use nota de produção.
+
+```powershell
+.\compilar.cmd
+```
+
+Troque `nota.xml` pelo nome do arquivo. Nada é impresso:
+
+```powershell
+.\bin\Win32\Debug\ExemplosRemalina.exe danfe local\nfce\nota.xml local\nfce\saida
+```
+
+Abra `local\nfce\saida\danfe.pdf` e compare com o XML e com o DANFE do sistema que emitiu a nota:
+
+- [ ] Nenhum aviso estranho na tela
+- [ ] CNPJ, razão social e endereço do emitente
+- [ ] Todos os itens, com código, descrição, quantidade, unidade, valor unitário e total
+- [ ] Quantidade de itens, valor total, desconto, acréscimos e valor a pagar
+- [ ] Formas de pagamento, valores e troco
+- [ ] Endereço de consulta e chave de acesso (11 blocos)
+- [ ] Consumidor, ou "CONSUMIDOR NÃO IDENTIFICADO"
+- [ ] Número, série, data de emissão, protocolo e data de autorização, no horário local
+- [ ] "EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO – SEM VALOR FISCAL"
+- [ ] Informações complementares e tributos
+- [ ] QR Code lido pelo celular, abrindo a consulta de homologação da mesma nota
+- [ ] Se houver, uma nota em contingência: aviso nos dois lugares, sem protocolo, e a segunda via
+
+Na térmica (cada envio gasta bobina). Veja o nome da fila com `ImpressaoRemalina.exe listar`:
+
+```powershell
+.\bin\Win32\Debug\ImpressaoRemalina.exe imprimir-danfe local\nfce\nota.xml escpos "NOME"
+```
+
+```powershell
+.\bin\Win32\Debug\ImpressaoRemalina.exe imprimir-danfe local\nfce\nota.xml imagem "NOME"
+```
+
+```powershell
+.\bin\Win32\Debug\ImpressaoRemalina.exe imprimir-danfe local\nfce\nota.xml windows "NOME"
+```
+
+- [ ] Nada cortado nem deslocado, e margem branca dos dois lados
+- [ ] Acentos corretos
+- [ ] Chave de acesso inteira em uma linha (80 mm)
+- [ ] QR Code com pelo menos 22 mm de lado, sem a margem, e lido nos três envios
+- [ ] Corte depois da última linha
+
+**Sem XML de homologação**, o exemplo fictício serve para conferir o papel, mas **não conclui a etapa**. O QR Code
+dele aponta para um endereço `.invalid`, que não existe: basta o celular mostrar esse endereço.
+
+```powershell
+.\bin\Win32\Debug\ImpressaoRemalina.exe imprimir danfe "NOME"
+```
+
+As outras formas são `danfe-imagem` e `danfe-windows`.
+
+## 9. Antes de publicar uma versão
 
 - [ ] `compilar.cmd` sem erros nem avisos novos, em Debug e Release
 - [ ] Conferência visual feita

@@ -7,7 +7,7 @@
 | 3 | HTML, TXT, imagens, faixas (grupo e total) e quebra de texto por palavra | Exemplos reproduzidos nas novas saídas | **Concluída** |
 | 4 | EAN-13, EAN-8, Code 128, ITF, Code 39 e QR Code | Dígitos testados e leitura conferida em aparelho | **Concluída** |
 | 5 | Impressora do Windows, ESC/POS, ESC/P e configuração de impressão | Cupom impresso em térmica; bytes ESC/P conferidos | **Concluída** |
-| 6 | DANFE NFC-e a partir do XML autorizado | Conferido com XML de homologação | Próxima |
+| 6 | DANFE NFC-e a partir do XML autorizado | Conferido com XML de homologação | **Em conferência**: testado com XML fictício, inclusive um cupom em térmica; falta o de homologação ([roteiro](VALIDACAO.md#8-situação-do-danfe-nfc-e-etapa-6)) |
 | 7 | DANFE NF-e a partir do XML autorizado | Idem, no leiaute vigente na data | Pendente |
 | 8 | Ícones, logotipo da empresa e exemplos mestre-detalhe | Itens da [lista da etapa 8](#etapa-8-ícones-logotipo-e-relatórios-complexos) concluídos | Pendente (mais adiante) |
 
@@ -53,6 +53,9 @@ arquivo de origem versionado.
   ([roteiro](VALIDACAO.md#7-situação-da-impressão-etapa-5)).
 - **Fiscal:** a biblioteca apenas desenha o documento auxiliar. Não assina nem transmite. Conferir a nota técnica
   vigente antes de começar.
+- **Etapa 7:** a leitura do XML e a formatação dos campos podem partir de `Remalina.DFe`. A NT 2026.010 (outubro de
+  2026) muda o leiaute do DANFE da NF-e, com implantação em produção prevista para 01/12/2026; conferir se a data se
+  manteve e se há versão mais nova.
 
 ## Ideias de primeiras contribuições
 

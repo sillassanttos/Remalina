@@ -17,6 +17,9 @@ uses
   Remalina.Saida.Arquivo in '..\src\Remalina.Saida.Arquivo.pas',
   Remalina.Relatorio in '..\src\Remalina.Relatorio.pas',
   Remalina.Faixas in '..\src\Remalina.Faixas.pas',
+  Remalina.DFe in '..\src\Remalina.DFe.pas',
+  Remalina.NFCe in '..\src\Remalina.NFCe.pas',
+  Remalina.DANFE.NFCe in '..\src\Remalina.DANFE.NFCe.pas',
   Remalina.Saida.PDF in '..\src\Remalina.Saida.PDF.pas',
   Remalina.Saida.HTML in '..\src\Remalina.Saida.HTML.pas',
   Remalina.Saida.TXT in '..\src\Remalina.Saida.TXT.pas',
@@ -39,7 +42,9 @@ uses
   Testes.Bytes in 'Testes.Bytes.pas',
   Testes.ESCPOS in 'Testes.ESCPOS.pas',
   Testes.ESCP in 'Testes.ESCP.pas',
-  Testes.Impressao in 'Testes.Impressao.pas';
+  Testes.Impressao in 'Testes.Impressao.pas',
+  Exemplos.NFCe in '..\exemplos\Exemplos.NFCe.pas',
+  Testes.DANFE.NFCe in 'Testes.DANFE.NFCe.pas';
 
 var
   Executor: ITestRunner;

@@ -8,14 +8,16 @@ uses
 
 type
   TExemplo = (exListagem, exPedido, exCupom, exEstilos, exCatalogo, exCodigos,
-    exTermica);
+    exTermica, exDanfeNFCe, exDanfeContingencia);
 
 const
   NomeDoExemplo: array[TExemplo] of string = ('Listagem de clientes', 'Pedido', 'Cupom',
     'Estilos', 'Catálogo com grupos e totais', 'Códigos de barras e QR Code',
-    'Teste da impressora térmica');
+    'Teste da impressora térmica', 'DANFE NFC-e (dados fictícios)',
+    'DANFE NFC-e em contingência');
   ArquivoDoExemplo: array[TExemplo] of string = ('listagem.pdf', 'pedido.pdf', 'cupom.pdf',
-    'estilos.pdf', 'catalogo.pdf', 'codigos.pdf', 'termica.pdf');
+    'estilos.pdf', 'catalogo.pdf', 'codigos.pdf', 'termica.pdf', 'danfe-nfce.pdf',
+    'danfe-nfce-contingencia.pdf');
 
 /// Monta um dos relatórios, já finalizado. Quem chama libera o objeto.
 function MontarExemplo(AExemplo: TExemplo): TRemalina;
@@ -27,7 +29,7 @@ implementation
 uses
   System.SysUtils, System.IOUtils,
   Remalina.Tipos,
-  Exemplos.Catalogo, Exemplos.Codigos, Exemplos.Termica;
+  Exemplos.Catalogo, Exemplos.Codigos, Exemplos.Termica, Exemplos.NFCe;
 
 type
   /// Listagem com agrupamento, subtotais, faixas alternadas e "Página X de Y".
@@ -279,6 +281,8 @@ begin
       exCatalogo: MontarCatalogo(Result);
       exCodigos: MontarCodigos(Result);
       exTermica: MontarTermica(Result);
+      exDanfeNFCe: MontarDanfeDeExemplo(Result, False);
+      exDanfeContingencia: MontarDanfeDeExemplo(Result, True);
     end;
   except
     Result.Free;

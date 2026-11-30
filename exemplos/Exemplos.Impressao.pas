@@ -11,7 +11,7 @@ implementation
 uses
   System.SysUtils, System.Classes, System.IOUtils,
   Remalina.Tipos, Remalina.Relatorio, Remalina.Impressao, Remalina.Impressao.Windows,
-  Remalina.Saida.ESCPOS,
+  Remalina.Saida.ESCPOS, Remalina.NFCe, Remalina.DANFE.NFCe,
   Exemplos.Relatorios;
 
 procedure Ajuda;
@@ -28,7 +28,12 @@ begin
   Writeln('             windows  - o mesmo cupom, pelo driver do Windows');
   Writeln('             pagina   - o pedido em A4, pelo driver do Windows');
   Writeln('             matricial - o pedido em ESC/P');
+  Writeln('             danfe     - o DANFE NFC-e de exemplo em ESC/POS');
+  Writeln('             danfe-imagem  - o mesmo, com o QR Code enviado como imagem');
+  Writeln('             danfe-windows - o mesmo, pelo driver do Windows');
   Writeln('      arquivo.ini: grava a configuração usada, para conferir ou reaproveitar.');
+  Writeln('  ImpressaoRemalina imprimir-danfe <arquivo.xml> <forma> "<impressora>"');
+  Writeln('      Imprime o DANFE NFC-e do seu XML. forma: escpos, imagem ou windows.');
 end;
 
 procedure Listar;
@@ -76,6 +81,22 @@ begin
     AConfiguracao.Modo := imESCP;
     Exemplo := exPedido;
   end
+  else if SameText(AForma, 'danfe') then
+  begin
+    AConfiguracao.Modo := imESCPOS;
+    Exemplo := exDanfeNFCe;
+  end
+  else if SameText(AForma, 'danfe-imagem') then
+  begin
+    AConfiguracao.Modo := imESCPOS;
+    AConfiguracao.Codigos := mcImagem;
+    Exemplo := exDanfeNFCe;
+  end
+  else if SameText(AForma, 'danfe-windows') then
+  begin
+    AConfiguracao.Modo := imWindows;
+    Exemplo := exDanfeNFCe;
+  end
   else
     raise ERemalina.CreateFmt('Forma de impressão desconhecida: "%s".', [AForma]);
   Result := MontarExemplo(Exemplo);
@@ -83,9 +104,9 @@ end;
 
 procedure Gerar(const APasta: string);
 const
-  Formas: array[0..2] of string = ('termica', 'imagem', 'matricial');
-  Arquivos: array[0..2] of string = ('termica.escpos.bin', 'termica-imagem.escpos.bin',
-    'pedido.escp.prn');
+  Formas: array[0..3] of string = ('termica', 'imagem', 'matricial', 'danfe');
+  Arquivos: array[0..3] of string = ('termica.escpos.bin', 'termica-imagem.escpos.bin',
+    'pedido.escp.prn', 'danfe-nfce.escpos.bin');
 var
   I: Integer;
   Configuracao: TConfiguracaoDeImpressao;
@@ -141,6 +162,49 @@ begin
   end;
 end;
 
+/// O DANFE NFC-e de um arquivo XML, na impressora informada.
+procedure ImprimirDanfe(const AArquivoXML, AForma, AImpressora: string);
+var
+  Configuracao: TConfiguracaoDeImpressao;
+  Danfe: TDanfeNFCe;
+  Rel: TRemalina;
+  Avisos: TStringList;
+begin
+  if Trim(AImpressora) = '' then
+    raise ERemalina.Create('Informe o nome da impressora (veja "listar").');
+  Danfe := nil;
+  Rel := nil;
+  Avisos := nil;
+  Configuracao := TConfiguracaoDeImpressao.Create;
+  try
+    if SameText(AForma, 'escpos') then
+      Configuracao.Modo := imESCPOS
+    else if SameText(AForma, 'imagem') then
+    begin
+      Configuracao.Modo := imESCPOS;
+      Configuracao.Codigos := mcImagem;
+    end
+    else if SameText(AForma, 'windows') then
+      Configuracao.Modo := imWindows
+    else
+      raise ERemalina.CreateFmt('Forma de impressão desconhecida: "%s".', [AForma]);
+    Configuracao.Impressora := AImpressora;
+    Danfe := TDanfeNFCe.Create;
+    Rel := TRemalina.Create;
+    Avisos := TStringList.Create;
+    Danfe.Montar(LerNFCeDeArquivo(AArquivoXML), Rel);
+    MostrarAvisos(Rel.Avisos);
+    Imprimir(Rel, Configuracao, Avisos);
+    Writeln('Trabalho enviado para "', AImpressora, '".');
+    MostrarAvisos(Avisos);
+  finally
+    Avisos.Free;
+    Rel.Free;
+    Danfe.Free;
+    Configuracao.Free;
+  end;
+end;
+
 procedure ExecutarImpressao;
 var
   Comando, Pasta: string;
@@ -158,6 +222,8 @@ begin
   end
   else if SameText(Comando, 'imprimir') and (ParamCount >= 3) and (ParamCount <= 4) then
     ImprimirExemplo(ParamStr(2), ParamStr(3), ParamStr(4))
+  else if SameText(Comando, 'imprimir-danfe') and (ParamCount = 4) then
+    ImprimirDanfe(ParamStr(2), ParamStr(3), ParamStr(4))
   else
   begin
     Ajuda;
