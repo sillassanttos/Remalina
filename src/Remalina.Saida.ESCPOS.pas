@@ -258,6 +258,8 @@ var
   Colunas, Minimo: Integer;
 begin
   FConfiguracao := ADocumento.Configuracao;
+  if FConfiguracao.Entrelinha = lpp12 then
+    raise ERemalina.Create('Em ESC/POS, use 6 ou 8 linhas por polegada.');
   Colunas := FConfiguracao.Colunas;
   if Colunas * LarguraA <= FLarguraEmPontos then
   begin

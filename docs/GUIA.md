@@ -12,7 +12,7 @@ Rel.ConfigurarPagina(Linhas, Colunas, Densidade, Entrelinha, Papel, Orientacao);
 |---|---|---|
 | Linhas, Colunas | tamanho da grade | 66 x 80 |
 | Densidade | `cpp10`, `cpp12`, `cpp15`, `cpp17`, `cpp20` (caracteres por polegada) | `cpp10` |
-| Entrelinha | `lpp6`, `lpp8` (linhas por polegada) | `lpp6` |
+| Entrelinha | `lpp6`, `lpp8`, `lpp12` (linhas por polegada) | `lpp6` |
 | Papel | `paFormulario` (tamanho da grade), `paA4`, `paCarta` | `paFormulario` |
 | Orientacao | `orRetrato`, `orPaisagem` (só para A4 e carta) | `orRetrato` |
 
@@ -63,6 +63,12 @@ as células inteiras.
 
 `esNegrito`, `esItalico`, `esSublinhado`, `esExpandido` (dobra a largura) e `es10cpp` a `es20cpp`, que trocam a
 densidade apenas daquele texto. A **posição** continua sendo medida nas colunas da página.
+
+`es5pt`, `es6pt`, `es7pt`, `es8pt`, `es10pt` e `es12pt` trocam a **altura** da letra, em pontos; com várias, vale a
+menor. Sem elas, a altura segue a entrelinha: 11 pontos em `lpp6`, 8,5 em `lpp8` e 6 em `lpp12`. A linha de base
+continua na mesma linha da grade, então uma letra mais alta que a linha avança sobre a de cima: deixe o espaço.
+`lpp12` e as alturas servem a formulários desenhados, como o DANFE. Valem no PDF, no HTML, na tela e na impressora
+do Windows; o TXT as ignora, e o ESC/P e o ESC/POS ignoram as alturas e **recusam** `lpp12`.
 
 ### Cores
 
@@ -544,7 +550,7 @@ conteúdo) e desenha o cupom. Confira `Rel.Avisos` depois.
 | Contingência offline (`tpEmis` 9) | `NFe` assinada, sem protocolo | DANFE com "EMITIDA EM CONTINGÊNCIA / Pendente de autorização" |
 | Contingência já autorizada | `nfeProc` | DANFE com o aviso de contingência, sem "Pendente", e com o protocolo |
 | Sem protocolo em emissão normal, rejeitada ou denegada | | Erro |
-| Contingência EPEC, NF-e (modelo 55), outro leiaute | | Erro (não atendidos) |
+| Contingência EPEC, NF-e (modelo 55, veja [DANFE da NF-e](#danfe-da-nf-e)), outro leiaute | | Erro (não atendidos) |
 
 A assinatura não é verificada. Um **cancelamento** é registrado em um evento à parte: o XML autorizado continua sendo
 aceito, então é o seu programa que precisa saber se a nota foi cancelada. O XML precisa estar em UTF-8; documentos com
@@ -572,7 +578,7 @@ complementares.
 | ESC/POS | Sim. Em 58 mm, use `Colunas := 32` e `Config.LarguraEmPontos := 384` (420 na Epson TM-T20) |
 | TXT e ESC/P | **Não**: não desenham o QR Code, que é obrigatório |
 
-Não há DANFE em folha A4, logotipo no cabeçalho, QR Code na lateral nem desconto ou frete detalhados por item.
+No DANFE NFC-e não há folha A4, logotipo no cabeçalho, QR Code na lateral nem desconto ou frete detalhados por item.
 
 Os programas de exemplo geram e imprimem o DANFE de um arquivo. O primeiro comando não imprime nada:
 
@@ -582,6 +588,87 @@ Os programas de exemplo geram e imprimem o DANFE de um arquivo. O primeiro coman
 
 ```powershell
 .\bin\Win32\Debug\ImpressaoRemalina.exe imprimir-danfe nota.xml escpos "Nome da impressora"
+```
+
+## DANFE da NF-e
+
+O documento auxiliar da Nota Fiscal Eletrônica (modelo 55), em **A4 retrato**, no leiaute da NT 2026.010 (reforma
+tributária). Como o da NFC-e, **só desenha**.
+
+> Em conferência: ainda não foi comparado com um XML de homologação nem impresso em papel. Veja
+> [a situação](VALIDACAO.md#9-situação-do-danfe-da-nf-e-etapa-7).
+
+```pascal
+uses
+  Remalina.Relatorio, Remalina.NFe, Remalina.DANFE.NFe;
+
+Rel := TRemalina.Create;
+Danfe := TDanfeNFe.Create;
+try
+  Nota := LerNFeDeArquivo('nfe-autorizada.xml'); // ou LerNFe(Texto) ou LerNFe(Bytes)
+  Danfe.Montar(Nota, Rel);                        // o relatório sai finalizado
+  Rel.ExportarPDF('danfe.pdf');                   // ou PreVisualizar, ou Imprimir (modo Windows)
+finally
+  Danfe.Free;
+  Rel.Free;
+end;
+```
+
+`Montar` descarta o que houver no relatório, define a grade (155 colunas de 20 por polegada e 134 linhas de 12 por
+polegada, em A4 com margem de 0,63 cm) e desenha quantas folhas forem precisas. Confira `Rel.Avisos` depois.
+
+| Propriedade de `TDanfeNFe` | Efeito | Padrão |
+|---|---|---|
+| `ImprimirCanhoto` | O recibo de entrega no alto da primeira folha | ligado |
+| `ProtocoloEPEC` | Número, data e hora do protocolo do evento EPEC, que não vem no XML. Obrigatório nessa contingência enquanto a nota não é autorizada | vazio |
+
+### Que XML é aceito
+
+| Emissão (`tpEmis`) | XML | Resultado |
+|---|---|---|
+| Normal (1) e SEFAZ virtual de contingência (6 e 7) | `nfeProc`, com `cStat` 100 ou 150 | DANFE com o protocolo |
+| Formulário de segurança, FS (2) e FS-DA (5) | `NFe` assinada, com ou sem protocolo | Segundo código de barras, "Dados da NF-e", e o aviso de contingência; o protocolo, se houver, vai para as informações complementares |
+| EPEC (4) | `NFe`, sem protocolo, com `ProtocoloEPEC` informado | Protocolo do EPEC e o aviso de contingência |
+| Sem protocolo nas demais emissões, rejeitada, denegada, SCAN (3), NFC-e, outro leiaute | | Erro |
+
+Imprimir no formulário de segurança certo é com quem usa a biblioteca. O código "Dados da NF-e" também está em
+`DadosAdicionaisDaNFe`. A assinatura não é verificada, e um **cancelamento** posterior não aparece no XML.
+
+### O que sai na folha
+
+Canhoto; emitente, "DANFE", código de barras, chave de acesso e protocolo; natureza da operação, inscrições, CNPJ,
+regime tributário; destinatário; fatura e duplicatas; totais dos produtos e da nota; ICMS e IPI; **IBS, CBS e
+Imposto Seletivo**; ISSQN; transportador e volumes; itens; informações complementares, reservado ao fisco e QR Code.
+As folhas seguintes repetem o cabeçalho e continuam os itens e as informações complementares.
+
+- Os quadros de fatura e ISSQN só saem quando o XML tem os dados; as fileiras de FCP, DIFAL e ICMS monofásico, quando
+  há valor diferente de zero; a de IBS e CBS monofásicos, quando o XML tem o grupo. O QR Code, quando há
+  `infNFeSupl`.
+- Cada item mostra, na coluna da descrição, o texto adicional, a unidade tributável quando difere da comercial, o
+  desconto, o código, o NCM e a classificação tributária. Um item não é cortado: quebra em várias linhas.
+- Com redução de alíquota (grupo `gRed`), sai a alíquota efetiva do IBS e da CBS.
+- A data de autorização sai no fuso da data de emissão; a de saída, como está no XML.
+- Cabem 80 duplicatas e 3 volumes nos quadros; os demais vão para as informações complementares, com aviso.
+- Um campo com texto maior que o quadro é condensado e, se ainda passar, cortado, com aviso.
+
+### Em cada saída
+
+| Saída | Serve como DANFE |
+|---|---|
+| PDF, HTML, pré-visualização e impressora do Windows | Sim |
+| TXT, ESC/P e ESC/POS | **Não** |
+
+Não há modelo paisagem, DANFE Simplificado, logotipo nem quadro de local de retirada ou de entrega. O valor total
+com IBS, CBS e IS (`vNFTot`) não é impresso; quando difere do valor da nota, há um aviso.
+
+Os programas de exemplo geram e imprimem o DANFE de um arquivo. O primeiro comando não imprime nada:
+
+```powershell
+.\bin\Win32\Debug\ExemplosRemalina.exe danfe nfe.xml pasta-de-saida
+```
+
+```powershell
+.\bin\Win32\Debug\ImpressaoRemalina.exe imprimir-danfe nfe.xml windows "Nome da impressora"
 ```
 
 ## Quando algo não cabe
@@ -628,6 +715,8 @@ o que ela não tiver vira `?`, e nenhum caractere do texto é enviado como coman
 | `Remalina.DFe` | Leitura do XML e formatação dos campos dos documentos fiscais | RTL (com o OmniXML) |
 | `Remalina.NFCe` | Leitura do XML da NFC-e | RTL (com o OmniXML) |
 | `Remalina.DANFE.NFCe` | Desenho do DANFE NFC-e | RTL |
+| `Remalina.NFe` | Leitura do XML da NF-e | RTL (com o OmniXML) |
+| `Remalina.DANFE.NFe` | Desenho do DANFE da NF-e | RTL |
 | `Remalina.Preview.Calculos` | Zoom, navegação e rolagem | RTL |
 | `Remalina.Saida.GDI` | Desenho de uma página em um `HDC` | API do Windows |
 | `Remalina.Impressao.Windows` | Impressoras, envio à fila e impressão pelo driver | API do Windows |

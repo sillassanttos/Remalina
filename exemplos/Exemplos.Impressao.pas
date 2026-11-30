@@ -11,8 +11,9 @@ implementation
 uses
   System.SysUtils, System.Classes, System.IOUtils,
   Remalina.Tipos, Remalina.Relatorio, Remalina.Impressao, Remalina.Impressao.Windows,
-  Remalina.Saida.ESCPOS, Remalina.NFCe, Remalina.DANFE.NFCe,
-  Exemplos.Relatorios;
+  Remalina.Saida.ESCPOS, Remalina.NFCe, Remalina.DANFE.NFCe, Remalina.NFe,
+  Remalina.DANFE.NFe,
+  Exemplos.NFe, Exemplos.Relatorios;
 
 procedure Ajuda;
 begin
@@ -31,9 +32,11 @@ begin
   Writeln('             danfe     - o DANFE NFC-e de exemplo em ESC/POS');
   Writeln('             danfe-imagem  - o mesmo, com o QR Code enviado como imagem');
   Writeln('             danfe-windows - o mesmo, pelo driver do Windows');
+  Writeln('             danfe-nfe - o DANFE da NF-e de exemplo, em A4, pelo driver do Windows');
   Writeln('      arquivo.ini: grava a configuração usada, para conferir ou reaproveitar.');
   Writeln('  ImpressaoRemalina imprimir-danfe <arquivo.xml> <forma> "<impressora>"');
-  Writeln('      Imprime o DANFE NFC-e do seu XML. forma: escpos, imagem ou windows.');
+  Writeln('      Imprime o DANFE do seu XML. NFC-e: escpos, imagem ou windows.');
+  Writeln('      NF-e (A4): só windows.');
 end;
 
 procedure Listar;
@@ -96,6 +99,11 @@ begin
   begin
     AConfiguracao.Modo := imWindows;
     Exemplo := exDanfeNFCe;
+  end
+  else if SameText(AForma, 'danfe-nfe') then
+  begin
+    AConfiguracao.Modo := imWindows;
+    Exemplo := exDanfeNFe;
   end
   else
     raise ERemalina.CreateFmt('Forma de impressão desconhecida: "%s".', [AForma]);
@@ -162,17 +170,24 @@ begin
   end;
 end;
 
-/// O DANFE NFC-e de um arquivo XML, na impressora informada.
+/// O DANFE de um arquivo XML, na impressora informada.
 procedure ImprimirDanfe(const AArquivoXML, AForma, AImpressora: string);
 var
   Configuracao: TConfiguracaoDeImpressao;
   Danfe: TDanfeNFCe;
+  DanfeDaNFe: TDanfeNFe;
+  NFe: Boolean;
   Rel: TRemalina;
   Avisos: TStringList;
 begin
   if Trim(AImpressora) = '' then
     raise ERemalina.Create('Informe o nome da impressora (veja "listar").');
+  NFe := ArquivoDeNFe(AArquivoXML);
+  // O DANFE da NF-e é uma folha A4: a térmica não serve.
+  if NFe and not SameText(AForma, 'windows') then
+    raise ERemalina.Create('O DANFE da NF-e sai em A4: use a forma windows.');
   Danfe := nil;
+  DanfeDaNFe := nil;
   Rel := nil;
   Avisos := nil;
   Configuracao := TConfiguracaoDeImpressao.Create;
@@ -189,10 +204,18 @@ begin
     else
       raise ERemalina.CreateFmt('Forma de impressão desconhecida: "%s".', [AForma]);
     Configuracao.Impressora := AImpressora;
-    Danfe := TDanfeNFCe.Create;
     Rel := TRemalina.Create;
     Avisos := TStringList.Create;
-    Danfe.Montar(LerNFCeDeArquivo(AArquivoXML), Rel);
+    if NFe then
+    begin
+      DanfeDaNFe := TDanfeNFe.Create;
+      DanfeDaNFe.Montar(LerNFeDeArquivo(AArquivoXML), Rel);
+    end
+    else
+    begin
+      Danfe := TDanfeNFCe.Create;
+      Danfe.Montar(LerNFCeDeArquivo(AArquivoXML), Rel);
+    end;
     MostrarAvisos(Rel.Avisos);
     Imprimir(Rel, Configuracao, Avisos);
     Writeln('Trabalho enviado para "', AImpressora, '".');
@@ -201,6 +224,7 @@ begin
     Avisos.Free;
     Rel.Free;
     Danfe.Free;
+    DanfeDaNFe.Free;
     Configuracao.Free;
   end;
 end;

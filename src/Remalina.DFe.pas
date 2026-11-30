@@ -20,6 +20,16 @@ type
     function NoFuso(ADeslocamento: Integer): TDateTime;
   end;
 
+  /// Como um emitente, destinatário ou consumidor se identifica.
+  TTipoDeIdentificacao = (tiNenhum, tiCNPJ, tiCPF, tiEstrangeiro);
+
+  /// O protocolo de autorização de um documento fiscal.
+  TProtocoloDFe = record
+    Numero: string;
+    Autorizacao: TDataHoraDFe;
+    MensagensDaSefaz: TArray<string>;
+  end;
+
 /// O texto de um XML em UTF-8, como os dos DF-e. Outra codificação gera erro.
 function DecodificarXMLDFe(const ADados: TBytes): string;
 /// Carrega o XML. Documentos com DOCTYPE são recusados.
@@ -36,6 +46,16 @@ function TextoDFe(const ANo: IXMLNode; const ACaminho: string): string;
 function CampoDFe(const ANo: IXMLNode; const ACaminho: string): string;
 /// O nome do elemento sem o prefixo.
 function NomeDFe(const ANo: IXMLNode): string;
+/// Como TextoDFe, conferindo que o texto, se houver, é um número.
+function NumeroDFe(const ANo: IXMLNode; const ACaminho: string): string;
+/// Como CampoDFe, conferindo que o texto é um número.
+function NumeroObrigatorioDFe(const ANo: IXMLNode; const ACaminho: string): string;
+/// A chave de acesso, tirada do atributo "Id" do grupo infNFe.
+function ChaveDeAcessoDFe(const AInformacoes: IXMLNode): string;
+/// Lê o grupo protNFe e confere se ele autoriza o documento desta chave e deste ambiente.
+/// ADocumento é o nome usado na mensagem de erro, como "NF-e".
+function LerProtocoloDFe(const AProtocolo: IXMLNode; const AChave: string;
+  AHomologacao: Boolean; const ADocumento: string): TProtocoloDFe;
 
 /// Número do XML ("1234.50") convertido para contas. Gera erro se não for um número.
 function ValorDFe(const ATexto: string): Currency;
@@ -53,6 +73,22 @@ function FormatarCPF(const ACPF: string): string;
 function FormatarCEP(const ACEP: string): string;
 /// A chave de acesso em blocos de quatro caracteres.
 function FormatarChaveDeAcesso(const AChave: string): string;
+
+/// O dígito verificador da chave de acesso, calculado sobre os caracteres anteriores a
+/// ele: módulo 11 com pesos de 2 a 9, da direita para a esquerda; resto 0 ou 1 dá 0 (MOC
+/// 7.0, Visão Geral, item 2.2.6.2). Uma letra, do CNPJ alfanumérico, vale o código ASCII
+/// dela menos 48 (NT Conjunta 2025.001).
+function DigitoVerificadorDFe(const ATexto: string): Char;
+
+/// O fuso do emitente, em minutos: o escrito na data de emissão. Se ela vier em UTC, é usado
+/// o fuso deste computador.
+function FusoDoEmitenteDFe(const AEmissao: TDataHoraDFe): Integer;
+
+/// Um texto do XML pronto para o relatório: sem caracteres de controle (as quebras de linha
+/// ficam) e sem as marcas de página do Remalina.
+function TextoParaImpressaoDFe(const ATexto: string): string;
+/// Como TextoParaImpressaoDFe, também sem as quebras de linha.
+function EmUmaLinhaDFe(const ATexto: string): string;
 
 implementation
 
@@ -187,6 +223,119 @@ begin
       raise ERemalina.CreateFmt('O XML não tem o campo "%s".', [ACaminho])
     else
       raise ERemalina.CreateFmt('O XML não tem o campo "%s/%s".', [NomeDFe(ANo), ACaminho]);
+end;
+
+// Um número que existe precisa ser válido já na leitura.
+function NumeroDFe(const ANo: IXMLNode; const ACaminho: string): string;
+begin
+  Result := TextoDFe(ANo, ACaminho);
+  if Result <> '' then
+    ValorDFe(Result);
+end;
+
+function NumeroObrigatorioDFe(const ANo: IXMLNode; const ACaminho: string): string;
+begin
+  Result := CampoDFe(ANo, ACaminho);
+  ValorDFe(Result);
+end;
+
+function ChaveDeAcessoDFe(const AInformacoes: IXMLNode): string;
+var
+  Id: string;
+  I: Integer;
+  Valida: Boolean;
+begin
+  Id := '';
+  if AInformacoes.HasAttribute('Id') then
+    Id := Trim(AInformacoes.Attributes['Id']);
+  Result := Copy(Id, 4, MaxInt);
+  Valida := Id.StartsWith('NFe') and (Length(Result) = 44);
+  if Valida then
+    for I := 1 to Length(Result) do
+      if not CharInSet(Result[I], ['0'..'9', 'A'..'Z']) then
+        Valida := False;
+  if not Valida then
+    raise ERemalina.Create('A chave de acesso (atributo "Id" de infNFe) está ausente ou inválida.');
+end;
+
+function LerProtocoloDFe(const AProtocolo: IXMLNode; const AChave: string;
+  AHomologacao: Boolean; const ADocumento: string): TProtocoloDFe;
+var
+  Informacoes: IXMLNode;
+  Mensagens: TArray<IXMLNode>;
+  Status, Ambiente: string;
+  I: Integer;
+begin
+  Informacoes := ElementoDFe(AProtocolo, 'infProt');
+  if Informacoes = nil then
+    raise ERemalina.Create('O protocolo não tem o grupo "infProt".');
+  // 100: autorizado o uso. 150: autorizado fora de prazo.
+  Status := CampoDFe(Informacoes, 'cStat');
+  if (Status <> '100') and (Status <> '150') then
+    raise ERemalina.CreateFmt('A %s não está autorizada: situação %s (%s).',
+      [ADocumento, Status, TextoDFe(Informacoes, 'xMotivo')]);
+  if CampoDFe(Informacoes, 'chNFe') <> AChave then
+    raise ERemalina.Create('O protocolo é de outra chave de acesso.');
+  Ambiente := CampoDFe(Informacoes, 'tpAmb');
+  if (Ambiente = '2') <> AHomologacao then
+    raise ERemalina.Create('O protocolo é de outro ambiente (tpAmb).');
+
+  Result.Numero := CampoDFe(Informacoes, 'nProt');
+  Result.Autorizacao := LerDataHoraDFe(CampoDFe(Informacoes, 'dhRecbto'));
+
+  Mensagens := ElementosDFe(Informacoes, 'xMsg');
+  SetLength(Result.MensagensDaSefaz, Length(Mensagens));
+  for I := 0 to High(Mensagens) do
+    Result.MensagensDaSefaz[I] := TextoDFe(Mensagens[I], '');
+end;
+
+function DigitoVerificadorDFe(const ATexto: string): Char;
+var
+  I, Soma, Peso, Resto: Integer;
+begin
+  if ATexto = '' then
+    raise ERemalina.Create('Não há o que calcular no dígito verificador.');
+  Soma := 0;
+  Peso := 2;
+  for I := Length(ATexto) downto 1 do
+  begin
+    if not CharInSet(ATexto[I], ['0'..'9', 'A'..'Z']) then
+      raise ERemalina.CreateFmt('Caractere inválido para o dígito verificador: "%s".',
+        [ATexto[I]]);
+    Inc(Soma, (Ord(ATexto[I]) - Ord('0')) * Peso);
+    if Peso = 9 then
+      Peso := 2
+    else
+      Inc(Peso);
+  end;
+  Resto := Soma mod 11;
+  if Resto < 2 then
+    Result := '0'
+  else
+    Result := Char(Ord('0') + 11 - Resto);
+end;
+
+function FusoDoEmitenteDFe(const AEmissao: TDataHoraDFe): Integer;
+begin
+  Result := AEmissao.Deslocamento;
+  if Result = 0 then
+    Result := Round((TTimeZone.Local.ToLocalTime(AEmissao.Horario) - AEmissao.Horario) *
+      MinsPerDay);
+end;
+
+function TextoParaImpressaoDFe(const ATexto: string): string;
+var
+  I: Integer;
+begin
+  Result := ATexto.Replace('{pagina}', '(pagina)').Replace('{paginas}', '(paginas)');
+  for I := 1 to Length(Result) do
+    if (Result[I] < ' ') and (Result[I] <> #10) and (Result[I] <> #13) then
+      Result[I] := ' ';
+end;
+
+function EmUmaLinhaDFe(const ATexto: string): string;
+begin
+  Result := TextoParaImpressaoDFe(ATexto).Replace(#13, ' ').Replace(#10, ' ');
 end;
 
 /// Separa um número do XML em sinal, parte inteira e casas decimais.

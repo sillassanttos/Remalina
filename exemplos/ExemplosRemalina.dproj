@@ -58,6 +58,8 @@
         <DCCReference Include="..\src\Remalina.DFe.pas"/>
         <DCCReference Include="..\src\Remalina.NFCe.pas"/>
         <DCCReference Include="..\src\Remalina.DANFE.NFCe.pas"/>
+        <DCCReference Include="..\src\Remalina.NFe.pas"/>
+        <DCCReference Include="..\src\Remalina.DANFE.NFe.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.ESCPOS.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.PDF.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.HTML.pas"/>
@@ -65,6 +67,7 @@
         <DCCReference Include="..\src\Remalina.Saida.Grade.pas"/>
         <DCCReference Include="Exemplos.Marca.pas"/>
         <DCCReference Include="Exemplos.NFCe.pas"/>
+        <DCCReference Include="Exemplos.NFe.pas"/>
         <DCCReference Include="Exemplos.Catalogo.pas"/>
         <DCCReference Include="Exemplos.Codigos.pas"/>
         <DCCReference Include="Exemplos.Termica.pas"/>

@@ -301,6 +301,8 @@ begin
     raise ERemalina.Create('Em ESC/P, use a página de código PC850 ou PC860.');
 
   FConfiguracao := ADocumento.Configuracao;
+  if FConfiguracao.Entrelinha = lpp12 then
+    raise ERemalina.Create('Em ESC/P, use 6 ou 8 linhas por polegada.');
   FColuna := Passo[FConfiguracao.Densidade];
   FLargura := Round(FLarguraEmPolegadas * UnidadesPorPolegada);
   if FConfiguracao.Colunas * FColuna > FLargura then
