@@ -59,7 +59,6 @@ Na pré-visualização (`PreVisualizacaoRemalina.exe`), comparando cada relatór
 
 | Etapa | Conferência |
 |---|---|
-| Códigos de barras e QR | Ler com celular ou leitor físico, na tela e no papel |
 | Térmica | Imprimir o cupom e conferir largura, corte e acentos |
 | Matricial | Comparar os bytes com arquivos de referência; no papel, quando houver o aparelho |
 | NFC-e e NF-e | Somente XML de homologação ou fictício; nunca nota real no repositório |
@@ -128,20 +127,23 @@ Os dois QR Codes foram lidos em todos os tamanhos. A falha do ITF em tamanhos in
 geradas pelo próprio ZXing em algumas larguras quebradas de módulo, em pixels: é uma limitação desse leitor, mas pode
 aparecer em aplicativos que o usam.
 
-**Falta, para concluir a etapa:** ler os códigos em um aparelho (celular ou leitor), abrindo
-`exemplos\saida\codigos.pdf` ou o exemplo na pré-visualização em 150% ou mais. Cada código deve devolver:
+**Leitura em aparelho:** confirmada em 30/11/2026 com o exemplo `codigos`. Os oito códigos foram lidos:
 
-- [ ] EAN-13: `2000000123455`
-- [ ] EAN-8: `20012342`
-- [ ] ITF: `12000000123452`
-- [ ] Code 39: `REMALINA-123`
-- [ ] Code 128: `Remalina 2026/000123`
-- [ ] Code 128 longo: `992601ABCDE000000000550010000001231000000010`
-- [ ] QR Code nível M: a frase com acentos escrita no fim da página
-- [ ] QR Code nível H: `REMALINA PEDIDO 000123`
+- [x] EAN-13: `2000000123455`
+- [x] EAN-8: `20012342`
+- [x] ITF: `12000000123452`
+- [x] Code 39: `REMALINA-123`
+- [x] Code 128: `Remalina 2026/000123`
+- [x] Code 128 longo: `992601ABCDE000000000550010000001231000000010`
+- [x] QR Code nível M: a frase com acentos escrita no fim da página
+- [x] QR Code nível H: `REMALINA PEDIDO 000123`
 
-**Não verificado:** leitura em aparelho, na tela e no papel; leitor físico; impressão; HTML em Firefox e Safari;
-códigos coloridos; GS1-128, que não é atendido.
+Para repetir, abra `exemplos\saida\codigos.pdf` ou o exemplo na pré-visualização em 150% ou mais.
+
+Não foram registrados o aparelho usado nem se a leitura foi na tela ou no papel.
+
+**Não verificado:** leitura na tela e no papel como conferências separadas; leitor físico dedicado; impressão pela
+biblioteca; HTML em Firefox e Safari; códigos coloridos. O GS1-128 não é atendido.
 
 ## 7. Antes de publicar uma versão
 

@@ -5,8 +5,8 @@
 | 1 | Documento, texto, estilos, alinhamento, linhas, caixas, PDF | Testes passam e os exemplos geram PDF correto | **Concluída** |
 | 2 | Pré-visualização com zoom e navegação | A tela mostra o mesmo que o PDF | **Concluída** |
 | 3 | HTML, TXT, imagens, faixas (grupo e total) e quebra de texto por palavra | Exemplos reproduzidos nas novas saídas | **Concluída** |
-| 4 | EAN-13, EAN-8, Code 128, ITF, Code 39 e QR Code | Dígitos testados e leitura conferida em aparelho | **Em conferência**: falta a leitura em aparelho |
-| 5 | Impressora do Windows, ESC/POS, ESC/P e configuração de impressão | Cupom impresso em térmica; bytes ESC/P conferidos | Pendente |
+| 4 | EAN-13, EAN-8, Code 128, ITF, Code 39 e QR Code | Dígitos testados e leitura conferida em aparelho | **Concluída** |
+| 5 | Impressora do Windows, ESC/POS, ESC/P e configuração de impressão | Cupom impresso em térmica; bytes ESC/P conferidos | Próxima |
 | 6 | DANFE NFC-e a partir do XML autorizado | Conferido com XML de homologação | Pendente |
 | 7 | DANFE NF-e a partir do XML autorizado | Idem, no leiaute vigente na data | Pendente |
 | 8 | Ícones, logotipo da empresa e exemplos mestre-detalhe | Itens da [lista da etapa 8](#etapa-8-ícones-logotipo-e-relatórios-complexos) concluídos | Pendente (mais adiante) |
