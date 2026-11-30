@@ -248,6 +248,11 @@ Implementado em 30/11/2026, no Delphi 10.2. **A etapa não está concluída:** f
 mudanças para uma versão futura); NT 2026.004 v1.01; NT 2026.010 v1.00 (só NF-e); IT 2024.002 v1.11 e a tabela de
 meios de pagamento publicada em 06/03/2026.
 
+**Em papel** (30/11/2026): o exemplo fictício de emissão normal foi enviado uma vez em ESC/POS, com o QR Code
+desenhado pela própria impressora, a uma Epson TM-T20 de 80 mm. A resposta à lista de conferência (corte, margens,
+acentos, chave de acesso em uma linha, valores, tamanho do QR Code e leitura dele pelo celular) foi "saiu certo". Não
+foram registrados o resultado item por item, a medida do QR Code nem o aparelho usado.
+
 **Conferido, só com XML fictício:**
 
 - `compilar.cmd` em Debug e Release, Win32 e Win64: todos os testes aprovados, sem avisos do compilador.
@@ -278,9 +283,9 @@ meios de pagamento publicada em 06/03/2026.
 **Não atendido:** contingência EPEC; papel A4; logotipo; QR Code na lateral; desconto e frete por item; mensagens
 próprias depois do DANFE; situação de cancelamento; verificação da assinatura.
 
-**Não verificado:** XML de homologação ou de qualquer emissor real; regras e endereços de cada estado; nada em papel
-(nem o QR Code desenhado pela própria impressora); bobina de 58 mm em aparelho; leitura do QR Code por celular ou na
-tela; HTML em outros navegadores.
+**Não verificado:** XML de homologação ou de qualquer emissor real; regras e endereços de cada estado; em papel, o
+cupom de contingência, as formas `imagem` e `windows` e a bobina de 58 mm; QR Code de homologação abrindo a consulta;
+leitura do QR Code na tela; HTML em outros navegadores.
 
 ### Roteiro de conferência com XML de homologação
 

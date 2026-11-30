@@ -507,8 +507,8 @@ barras sai o texto legível, e o QR Code não sai.
 O documento auxiliar da Nota Fiscal de Consumidor Eletrônica, em bobina, a partir do XML da nota. A biblioteca **só
 desenha**: não assina, não transmite, não consulta a SEFAZ e não guarda nada.
 
-> Em conferência: ainda não foi comparado com um XML de homologação nem impresso. Veja
-> [a situação](VALIDACAO.md#8-situação-do-danfe-nfc-e-etapa-6). As regras de cada estado não foram conferidas.
+> Em conferência: ainda não foi comparado com um XML de homologação; em papel, só o exemplo fictício foi impresso.
+> Veja [a situação](VALIDACAO.md#8-situação-do-danfe-nfc-e-etapa-6). As regras de cada estado não foram conferidas.
 
 ```pascal
 uses

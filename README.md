@@ -30,7 +30,7 @@ ESC/POS or ESC/P. Code, API and documentation are in Brazilian Portuguese. Early
 - DANFE NFC-e em bobina a partir do XML autorizado, **ainda em conferência** (veja abaixo)
 
 **DANFE NFC-e em conferência:** montado a partir dos manuais do Portal Nacional da NF-e e testado só com XML fictício.
-Não foi conferido com XML de homologação nem em papel; veja
+Não foi conferido com XML de homologação; em papel, só o exemplo fictício, em uma térmica de 80 mm. Veja
 [a situação do DANFE](docs/VALIDACAO.md#8-situação-do-danfe-nfc-e-etapa-6).
 
 **Conferência em papel parcial:** só em uma térmica de 80 mm (Epson TM-T20). A impressão matricial, a bobina de 58 mm
