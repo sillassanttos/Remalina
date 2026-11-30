@@ -20,7 +20,7 @@ precisa dizer o que quebrou.
 
 ## Publicar uma versão
 
-1. Cumprir o item 6 de [VALIDACAO.md](VALIDACAO.md).
+1. Cumprir o item 7 de [VALIDACAO.md](VALIDACAO.md).
 2. Mover o trecho "Não publicado" do `CHANGELOG.md` para a nova versão, com a data.
 3. Integrar na `main`, criar a etiqueta `vX.Y.Z` e a *release* no GitHub.
 

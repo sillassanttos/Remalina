@@ -34,6 +34,13 @@ type
   /// Como uma imagem ocupa a área dela: mantendo a proporção, centralizada, ou esticada.
   TAjusteImagem = (aiProporcional, aiEsticar);
 
+  /// Códigos de barras de uma dimensão. O QR Code é um comando à parte.
+  TSimbologia = (sbEAN13, sbEAN8, sbCode128, sbITF, sbCode39);
+
+  /// Quanto de um QR Code pode estar danificado e ainda ser lido: cerca de 7% (L), 15% (M),
+  /// 25% (Q) e 30% (H). Quanto maior o nível, maior o símbolo para os mesmos dados.
+  TNivelQR = (qrL, qrM, qrQ, qrH);
+
   /// Cor no formato $RRGGBB.
   TCor = type Cardinal;
 

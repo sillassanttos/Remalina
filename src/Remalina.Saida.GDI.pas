@@ -45,6 +45,7 @@ type
     procedure Contorno(AX, AY, ALargura, AAltura: Double); override;
     procedure Escrever(const ATexto: TTextoDesenhado); override;
     procedure Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double); override;
+    procedure Blocos(const ABlocos: TArray<TBloco>; ACor: TCor); override;
     function MenorAfastamento: Double; override;
   end;
 
@@ -92,6 +93,21 @@ begin
   // Pelo menos um pixel: o sublinhado não pode sumir com o zoom pequeno.
   Retangulo(Esquerda, Topo, Max(Esquerda + 1, Round(PixelX(AX + ALargura))),
     Max(Topo + 1, Round(PixelY(AY + AAltura))), ACor);
+end;
+
+// Cada borda vai ao pixel mais próximo, então blocos encostados continuam encostados.
+procedure TPintorGDI.Blocos(const ABlocos: TArray<TBloco>; ACor: TCor);
+var
+  Bloco: TBloco;
+  Esquerda, Topo: Integer;
+begin
+  for Bloco in ABlocos do
+  begin
+    Esquerda := Round(PixelX(Bloco.Esquerda));
+    Topo := Round(PixelY(Bloco.Topo));
+    Retangulo(Esquerda, Topo, Max(Esquerda + 1, Round(PixelX(Bloco.Direita))),
+      Max(Topo + 1, Round(PixelY(Bloco.Base))), ACor);
+  end;
 end;
 
 procedure TPintorGDI.PrepararTraco(AEspessura: Double; ACor: TCor);

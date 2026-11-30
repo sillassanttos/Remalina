@@ -9,7 +9,7 @@ interface
 
 uses
   System.SysUtils, System.Types, System.Math,
-  Remalina.Tipos, Remalina.Documento, Remalina.Imagem;
+  Remalina.Tipos, Remalina.Documento, Remalina.Imagem, Remalina.QRCode;
 
 const
   /// Espessura das linhas e das molduras.
@@ -18,6 +18,14 @@ const
   AfastamentoDuplo = 1.0;
 
 type
+  /// Retângulo cheio dado pelas bordas, para blocos vizinhos terem exatamente a mesma borda.
+  TBloco = record
+    Esquerda: Double;
+    Topo: Double;
+    Direita: Double;
+    Base: Double;
+  end;
+
   /// Um texto já resolvido e posicionado, em fonte de largura fixa (Courier).
   TTextoDesenhado = record
     /// Texto com as marcas de página já trocadas.
@@ -48,6 +56,9 @@ type
     procedure Escrever(const ATexto: TTextoDesenhado); virtual; abstract;
     /// Imagem ocupando exatamente o retângulo informado.
     procedure Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double); virtual; abstract;
+    /// Vários retângulos de uma cor só, como as barras e os módulos de um código. Quem pintar
+    /// todos de uma vez evita frestas entre blocos encostados. Por padrão, chama Preencher.
+    procedure Blocos(const ABlocos: TArray<TBloco>; ACor: TCor); virtual;
     /// Menor distância, em pontos, de cada linha do traço duplo até o centro para as duas
     /// continuarem separadas nesta saída. Zero quando a saída não tem essa limitação.
     function MenorAfastamento: Double; virtual;
@@ -62,6 +73,17 @@ procedure DesenharPagina(APagina: TPagina; const AConfiguracao: TConfiguracaoPag
 procedure AreaDaImagem(AComando: TComandoImagem; const AGeometria: TGeometria;
   out AX, AY, ALargura, AAltura: Double);
 
+/// Largura, em pontos antes da escala, da barra mais fina de um código nestas células.
+function ModuloDasBarras(AComando: TComandoBarras; const AGeometria: TGeometria): Double;
+/// Lado, em pontos antes da escala, de cada módulo de um QR Code nestas células.
+function ModuloDoQR(AComando: TComandoQR; const AGeometria: TGeometria): Double;
+/// As barras de um código, já nas posições finais.
+function BlocosDasBarras(AComando: TComandoBarras; const AGeometria: TGeometria): TArray<TBloco>;
+/// Os módulos escuros de um QR Code; os vizinhos na mesma linha vêm em um bloco só.
+function BlocosDoQR(AComando: TComandoQR; const AGeometria: TGeometria): TArray<TBloco>;
+
+/// O valor com três casas, a precisão das saídas em arquivo.
+function Milesimos(AValor: Double): Double;
 /// Tamanho da página inteira em pixels, para as saídas desenhadas em pixels.
 function PaginaEmPixels(const AGeometria: TGeometria; APixelsPorPonto: Double): TSize;
 /// Bytes do texto em Windows-1252 (a codificação WinAnsi do PDF).
@@ -77,6 +99,20 @@ var
 function TPintor.MenorAfastamento: Double;
 begin
   Result := 0;
+end;
+
+procedure TPintor.Blocos(const ABlocos: TArray<TBloco>; ACor: TCor);
+var
+  Bloco: TBloco;
+begin
+  for Bloco in ABlocos do
+    Preencher(Bloco.Esquerda, Bloco.Topo, Bloco.Direita - Bloco.Esquerda,
+      Bloco.Base - Bloco.Topo, ACor);
+end;
+
+function Milesimos(AValor: Double): Double;
+begin
+  Result := Round(AValor * 1000) / 1000;
 end;
 
 function PaginaEmPixels(const AGeometria: TGeometria; APixelsPorPonto: Double): TSize;
@@ -117,6 +153,19 @@ begin
   Result := (ALinha - 0.5) * AGeometria.AlturaLinha;
 end;
 
+function TamanhoDaFonte(const AConfiguracao: TConfiguracaoPagina): Double;
+begin
+  if AConfiguracao.Entrelinha = lpp8 then
+    Result := 8.5
+  else
+    Result := 11;
+end;
+
+function LinhaDeBase(const AGeometria: TGeometria; ALinha: Integer): Double;
+begin
+  Result := (ALinha - 1) * AGeometria.AlturaLinha + 0.75 * AGeometria.AlturaLinha;
+end;
+
 procedure DesenharTexto(AComando: TComandoTexto; const AConfiguracao: TConfiguracaoPagina;
   const AGeometria: TGeometria; ANumero, ATotal: Integer; APintor: TPintor);
 var
@@ -126,16 +175,12 @@ begin
   if Texto.Texto = '' then
     Exit;
 
-  if AConfiguracao.Entrelinha = lpp8 then
-    Texto.Tamanho := 8.5
-  else
-    Texto.Tamanho := 11;
+  Texto.Tamanho := TamanhoDaFonte(AConfiguracao);
   // A fonte é esticada ou comprimida para cada caractere ter esta largura.
   Texto.Avanco := LarguraEmColunas(' ', AComando.Estilos, AConfiguracao) *
     AGeometria.LarguraColuna;
   Texto.X := (ColunaInicial(AComando, Texto.Texto, AConfiguracao) - 1) * AGeometria.LarguraColuna;
-  Texto.LinhaBase := (AComando.Linha - 1) * AGeometria.AlturaLinha +
-    0.75 * AGeometria.AlturaLinha;
+  Texto.LinhaBase := LinhaDeBase(AGeometria, AComando.Linha);
   Texto.Estilos := AComando.Estilos;
   Texto.Cor := AComando.Cor;
   APintor.Escrever(Texto);
@@ -238,6 +283,122 @@ begin
   APintor.Imagem(AComando.Imagem, X, Y, Largura, Altura);
 end;
 
+/// Largura e altura, em pontos, das células de um comando de área.
+procedure MedirCelulas(AComando: TComandoArea; const AGeometria: TGeometria;
+  out ALargura, AAltura: Double);
+begin
+  ALargura := (AComando.Coluna2 - AComando.Coluna1 + 1) * AGeometria.LarguraColuna;
+  AAltura := (AComando.Linha2 - AComando.Linha1 + 1) * AGeometria.AlturaLinha;
+end;
+
+function ModuloDasBarras(AComando: TComandoBarras; const AGeometria: TGeometria): Double;
+var
+  Largura, Altura: Double;
+begin
+  MedirCelulas(AComando, AGeometria, Largura, Altura);
+  // As margens em branco ficam dentro da área.
+  Result := Largura / AComando.Codigo.TotalDeModulos;
+end;
+
+function ModuloDoQR(AComando: TComandoQR; const AGeometria: TGeometria): Double;
+var
+  Largura, Altura: Double;
+begin
+  MedirCelulas(AComando, AGeometria, Largura, Altura);
+  Result := Min(Largura, Altura) / (AComando.Matriz.Tamanho + 2 * ZonaQR);
+end;
+
+function BlocosDasBarras(AComando: TComandoBarras; const AGeometria: TGeometria): TArray<TBloco>;
+var
+  Modulo, Inicio, Topo, Base: Double;
+  I, Primeiro, Quantidade: Integer;
+begin
+  Modulo := ModuloDasBarras(AComando, AGeometria);
+  Inicio := (AComando.Coluna1 - 1) * AGeometria.LarguraColuna +
+    AComando.Codigo.ZonaEsquerda * Modulo;
+  Topo := (AComando.Linha1 - 1) * AGeometria.AlturaLinha;
+  // Com o texto legível, as barras param antes da última linha.
+  Base := (AComando.Linha2 - Ord(AComando.MostrarTexto)) * AGeometria.AlturaLinha;
+
+  SetLength(Result, Length(AComando.Codigo.Modulos));
+  Quantidade := 0;
+  I := 0;
+  while I <= High(AComando.Codigo.Modulos) do
+    if AComando.Codigo.Modulos[I] then
+    begin
+      Primeiro := I;
+      while (I <= High(AComando.Codigo.Modulos)) and AComando.Codigo.Modulos[I] do
+        Inc(I);
+      Result[Quantidade].Esquerda := Inicio + Primeiro * Modulo;
+      Result[Quantidade].Direita := Inicio + I * Modulo;
+      Result[Quantidade].Topo := Topo;
+      Result[Quantidade].Base := Base;
+      Inc(Quantidade);
+    end
+    else
+      Inc(I);
+  SetLength(Result, Quantidade);
+end;
+
+function BlocosDoQR(AComando: TComandoQR; const AGeometria: TGeometria): TArray<TBloco>;
+var
+  Modulo, Lado, Largura, Altura, Esquerda, Topo: Double;
+  X, Y, Primeiro, Quantidade, Tamanho: Integer;
+begin
+  MedirCelulas(AComando, AGeometria, Largura, Altura);
+  Modulo := ModuloDoQR(AComando, AGeometria);
+  Tamanho := AComando.Matriz.Tamanho;
+  Lado := Tamanho * Modulo;
+  // Centralizado: o que sobra em volta se soma à margem em branco.
+  Esquerda := (AComando.Coluna1 - 1) * AGeometria.LarguraColuna + (Largura - Lado) / 2;
+  Topo := (AComando.Linha1 - 1) * AGeometria.AlturaLinha + (Altura - Lado) / 2;
+
+  SetLength(Result, Tamanho * Tamanho);
+  Quantidade := 0;
+  for Y := 0 to Tamanho - 1 do
+  begin
+    X := 0;
+    while X < Tamanho do
+      if AComando.Matriz.Escuro(X, Y) then
+      begin
+        Primeiro := X;
+        while (X < Tamanho) and AComando.Matriz.Escuro(X, Y) do
+          Inc(X);
+        Result[Quantidade].Esquerda := Esquerda + Primeiro * Modulo;
+        Result[Quantidade].Direita := Esquerda + X * Modulo;
+        Result[Quantidade].Topo := Topo + Y * Modulo;
+        Result[Quantidade].Base := Topo + (Y + 1) * Modulo;
+        Inc(Quantidade);
+      end
+      else
+        Inc(X);
+  end;
+  SetLength(Result, Quantidade);
+end;
+
+procedure DesenharBarras(AComando: TComandoBarras; const AConfiguracao: TConfiguracaoPagina;
+  const AGeometria: TGeometria; APintor: TPintor);
+var
+  Texto: TTextoDesenhado;
+  Largura, Altura: Double;
+begin
+  APintor.Blocos(BlocosDasBarras(AComando, AGeometria), AComando.Cor);
+  if not AComando.MostrarTexto then
+    Exit;
+
+  MedirCelulas(AComando, AGeometria, Largura, Altura);
+  Texto.Texto := AComando.Codigo.Texto;
+  Texto.Tamanho := TamanhoDaFonte(AConfiguracao);
+  // Um texto mais largo que o código é condensado para caber embaixo dele.
+  Texto.Avanco := Min(AGeometria.LarguraColuna, Largura / Length(Texto.Texto));
+  Texto.X := (AComando.Coluna1 - 1) * AGeometria.LarguraColuna +
+    (Largura - Texto.Avanco * Length(Texto.Texto)) / 2;
+  Texto.LinhaBase := LinhaDeBase(AGeometria, AComando.Linha2);
+  Texto.Estilos := [];
+  Texto.Cor := AComando.Cor;
+  APintor.Escrever(Texto);
+end;
+
 procedure DesenharPagina(APagina: TPagina; const AConfiguracao: TConfiguracaoPagina;
   const AGeometria: TGeometria; ANumero, ATotal: Integer; APintor: TPintor);
 var
@@ -256,7 +417,11 @@ begin
     else if Comando is TComandoCaixa then
       DesenharCaixa(TComandoCaixa(Comando), AGeometria, APintor)
     else if Comando is TComandoImagem then
-      DesenharImagem(TComandoImagem(Comando), AGeometria, APintor);
+      DesenharImagem(TComandoImagem(Comando), AGeometria, APintor)
+    else if Comando is TComandoBarras then
+      DesenharBarras(TComandoBarras(Comando), AConfiguracao, AGeometria, APintor)
+    else if Comando is TComandoQR then
+      APintor.Blocos(BlocosDoQR(TComandoQR(Comando), AGeometria), Comando.Cor);
 end;
 
 initialization

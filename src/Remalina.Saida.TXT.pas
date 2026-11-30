@@ -1,6 +1,9 @@
 ﻿/// Saída em texto simples: cada linha da grade vira uma linha do arquivo e cada coluna, um
 /// caractere. Negrito, cores, fundos e imagens não existem em texto e ficam de fora.
 ///
+/// Códigos de barras viram apenas o texto legível, centralizado na última linha da área deles.
+/// QR Codes e códigos sem texto legível não aparecem, e o caso é anotado em Avisos.
+///
 /// Os textos mantêm o alinhamento nas colunas. Textos condensados ocupam mais colunas aqui do
 /// que no PDF: se um encostar no seguinte, o seguinte vai para a direita e o caso é anotado em
 /// Avisos. Nenhum texto é cortado.
@@ -41,7 +44,8 @@ type
     /// Põe o caractere de nova página (form feed) entre as páginas (ligado por padrão). Sem
     /// ele, cada página sai com todas as linhas da grade.
     property SepararPaginas: Boolean read FSepararPaginas write FSepararPaginas;
-    /// Textos deslocados para não encobrir outro, na última geração.
+    /// Textos deslocados para não encobrir outro e códigos que ficaram de fora, na última
+    /// geração.
     property Avisos: TStringList read FAvisos;
   end;
 
@@ -167,12 +171,13 @@ var
       Result := '-';
   end;
 
-  procedure Anotar(AComando: TComandoTexto; AOrdem: Integer);
+  procedure Anotar(ALinha: Integer; AAncora: Double; AAlinhamento: TAlinhamento;
+    const ATexto: string; AOrdem: Integer);
   var
     Trecho: TTrecho;
     I: Integer;
   begin
-    Trecho.Texto := ResolverTexto(AComando.Texto, AIndice + 1, ADocumento.Paginas.Count);
+    Trecho.Texto := ATexto;
     for I := 1 to Length(Trecho.Texto) do
       if (Trecho.Texto[I] < ' ') or (Trecho.Texto[I] = #127) then
         Trecho.Texto[I] := ' ';
@@ -180,15 +185,38 @@ var
       Exit;
 
     // Aqui cada caractere ocupa uma coluna, qualquer que seja o estilo.
-    case AComando.Alinhamento of
-      alinDireita: Trecho.Coluna := Floor(AComando.Ancora + 0.000001) - Length(Trecho.Texto) + 1;
-      alinCentro: Trecho.Coluna := Floor(AComando.Ancora - Length(Trecho.Texto) / 2 + 0.000001);
+    case AAlinhamento of
+      alinDireita: Trecho.Coluna := Floor(AAncora + 0.000001) - Length(Trecho.Texto) + 1;
+      alinCentro: Trecho.Coluna := Floor(AAncora - Length(Trecho.Texto) / 2 + 0.000001);
     else
-      Trecho.Coluna := Floor(AComando.Ancora + 0.000001);
+      Trecho.Coluna := Floor(AAncora + 0.000001);
     end;
     Trecho.Coluna := Max(1, Trecho.Coluna);
     Trecho.Ordem := AOrdem;
-    Trechos[AComando.Linha - 1].Add(Trecho);
+    Trechos[ALinha - 1].Add(Trecho);
+  end;
+
+  procedure AnotarTexto(AComando: TComandoTexto; AOrdem: Integer);
+  begin
+    Anotar(AComando.Linha, AComando.Ancora, AComando.Alinhamento,
+      ResolverTexto(AComando.Texto, AIndice + 1, ADocumento.Paginas.Count), AOrdem);
+  end;
+
+  procedure FicouDeFora(AComando: TComandoArea; const ANome: string);
+  begin
+    FAvisos.Add(Format('Página %d, linha %d: %s não aparece no TXT.',
+      [AIndice + 1, AComando.Linha1, ANome]));
+  end;
+
+  procedure AnotarBarras(AComando: TComandoBarras; AOrdem: Integer);
+  begin
+    if AComando.MostrarTexto then
+      // Centralizado nas colunas do código, na linha em que aparece nas outras saídas.
+      Anotar(AComando.Linha2, Max((AComando.Coluna1 + AComando.Coluna2 + 1) / 2,
+        AComando.Coluna1 + Length(AComando.Codigo.Texto) / 2), alinCentro,
+        AComando.Codigo.Texto, AOrdem)
+    else
+      FicouDeFora(AComando, 'código de barras sem texto legível');
   end;
 
   function MontarLinha(ALinha: Integer): string;
@@ -261,7 +289,11 @@ begin
     begin
       Inc(Ordem);
       if Comando is TComandoTexto then
-        Anotar(TComandoTexto(Comando), Ordem)
+        AnotarTexto(TComandoTexto(Comando), Ordem)
+      else if Comando is TComandoBarras then
+        AnotarBarras(TComandoBarras(Comando), Ordem)
+      else if Comando is TComandoQR then
+        FicouDeFora(TComandoQR(Comando), 'QR Code')
       else if (FMoldura <> mtNenhuma) and (Comando is TComandoTraco) then
       begin
         Area := TComandoArea(Comando);

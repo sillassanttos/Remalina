@@ -31,6 +31,8 @@ type
     procedure ExigirArea(ALinha1, AColuna1, ALinha2, AColuna2: Integer);
     procedure Disparar(AEvento: TEventoPagina);
     procedure Adicionar(AComando: TComando);
+    /// Anota em Avisos um código com módulos menores que o mínimo, em milímetros.
+    procedure ConferirModulo(const ANome: string; ALinha: Integer; AModulo, AMinimo: Double);
     procedure AdicionarTexto(ALinha: Integer; AAncora: Double; AAlinhamento: TAlinhamento;
       const ATexto: string; AEstilos: TEstilos; ACor: TCor; APodeCortar: Boolean);
   public
@@ -67,6 +69,17 @@ type
     procedure Caixa(ALinha1, AColuna1, ALinha2, AColuna2: Integer;
       ATraco: TTraco = trSimples; ACor: TCor = corPreto);
     procedure Preencher(ALinha1, AColuna1, ALinha2, AColuna2: Integer; ACor: TCor);
+
+    /// Código de barras ocupando as células informadas, já com as margens em branco que o
+    /// leitor exige. Com AMostrarTexto, os dados são escritos na última linha da área. Barras
+    /// finas demais para uma leitura segura são anotadas em Avisos.
+    procedure CodigoDeBarras(ALinha1, AColuna1, ALinha2, AColuna2: Integer;
+      ASimbologia: TSimbologia; const ADados: string; AMostrarTexto: Boolean = True;
+      ACor: TCor = corPreto);
+    /// QR Code quadrado, o maior que couber nas células informadas, centralizado e com a
+    /// margem em branco incluída. Módulos pequenos demais são anotados em Avisos.
+    procedure QRCode(ALinha1, AColuna1, ALinha2, AColuna2: Integer; const ADados: string;
+      ANivel: TNivelQR = qrM; ACor: TCor = corPreto);
 
     /// Imagem PNG ou JPEG dentro das células informadas. A mesma imagem usada várias vezes é
     /// gravada uma vez só nas saídas.
@@ -108,10 +121,14 @@ implementation
 
 uses
   System.IOUtils,
-  Remalina.Texto, Remalina.Saida.PDF, Remalina.Saida.HTML, Remalina.Saida.TXT;
+  Remalina.Texto, Remalina.Desenho, Remalina.Codigos, Remalina.QRCode,
+  Remalina.Saida.PDF, Remalina.Saida.HTML, Remalina.Saida.TXT;
 
 const
   Folga = 0.000001;
+  /// Abaixo destas medidas, em milímetros no papel, a leitura começa a falhar.
+  BarraMinima = 0.25;
+  ModuloQRMinimo = 0.33;
 
 constructor TRemalina.Create;
 begin
@@ -351,6 +368,56 @@ procedure TRemalina.Preencher(ALinha1, AColuna1, ALinha2, AColuna2: Integer; ACo
 begin
   ExigirArea(ALinha1, AColuna1, ALinha2, AColuna2);
   Adicionar(TComandoPreenchimento.Create(ALinha1, AColuna1, ALinha2, AColuna2, ACor));
+end;
+
+procedure TRemalina.ConferirModulo(const ANome: string; ALinha: Integer;
+  AModulo, AMinimo: Double);
+var
+  Milimetros: Double;
+begin
+  // De pontos antes da escala para milímetros no papel.
+  Milimetros := AModulo * CalcularGeometria(FDocumento.Configuracao).Escala * 25.4 / 72;
+  if Milimetros < AMinimo then
+    FAvisos.Add(Format('Página %d, linha %d: %s com módulo de %.2f mm, menor que %.2f mm: ' +
+      'a leitura pode falhar. Aumente a área.', [PaginaAtual, ALinha, ANome, Milimetros,
+      AMinimo], FFormato));
+end;
+
+procedure TRemalina.CodigoDeBarras(ALinha1, AColuna1, ALinha2, AColuna2: Integer;
+  ASimbologia: TSimbologia; const ADados: string; AMostrarTexto: Boolean; ACor: TCor);
+var
+  Comando: TComandoBarras;
+  Codigo: TCodigoDeBarras;
+begin
+  ExigirArea(ALinha1, AColuna1, ALinha2, AColuna2);
+  if AMostrarTexto and (ALinha2 = ALinha1) then
+    raise ERemalina.Create('Um código de barras com texto precisa de pelo menos duas linhas.');
+  // Os dados são conferidos antes de o comando entrar na página.
+  Codigo := CodificarBarras(ASimbologia, ADados);
+  Comando := TComandoBarras.Create(ALinha1, AColuna1, ALinha2, AColuna2, ACor);
+  Comando.Simbologia := ASimbologia;
+  Comando.Dados := ADados;
+  Comando.Codigo := Codigo;
+  Comando.MostrarTexto := AMostrarTexto;
+  Adicionar(Comando);
+  ConferirModulo('código de barras', ALinha1,
+    ModuloDasBarras(Comando, CalcularGeometria(FDocumento.Configuracao)), BarraMinima);
+end;
+
+procedure TRemalina.QRCode(ALinha1, AColuna1, ALinha2, AColuna2: Integer; const ADados: string;
+  ANivel: TNivelQR; ACor: TCor);
+var
+  Comando: TComandoQR;
+  Matriz: TMatrizQR;
+begin
+  ExigirArea(ALinha1, AColuna1, ALinha2, AColuna2);
+  Matriz := GerarQRCode(ADados, ANivel);
+  Comando := TComandoQR.Create(ALinha1, AColuna1, ALinha2, AColuna2, ACor);
+  Comando.Dados := ADados;
+  Comando.Matriz := Matriz;
+  Adicionar(Comando);
+  ConferirModulo('QR Code', ALinha1,
+    ModuloDoQR(Comando, CalcularGeometria(FDocumento.Configuracao)), ModuloQRMinimo);
 end;
 
 procedure TRemalina.Imagem(ALinha1, AColuna1, ALinha2, AColuna2: Integer; const AArquivo: string;

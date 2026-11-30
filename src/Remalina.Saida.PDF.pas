@@ -60,6 +60,7 @@ type
     procedure Contorno(AX, AY, ALargura, AAltura: Double); override;
     procedure Escrever(const ATexto: TTextoDesenhado); override;
     procedure Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double); override;
+    procedure Blocos(const ABlocos: TArray<TBloco>; ACor: TCor); override;
   end;
 
 const
@@ -291,6 +292,27 @@ begin
     .Append(FExportador.Num(ATexto.X)).Append(' ')
     .Append(FExportador.Num(-ATexto.LinhaBase)).Append(' Tm ')
     .Append(FExportador.TextoPDF(ATexto.Texto)).Append(' Tj ET'#10);
+end;
+
+// Um único preenchimento para todos: o leitor não deixa frestas entre blocos encostados.
+procedure TPintorPDF.Blocos(const ABlocos: TArray<TBloco>; ACor: TCor);
+var
+  Bloco: TBloco;
+  Esquerda, Topo, Direita, Base: Double;
+begin
+  FSaida.Append(FExportador.CorPDF(ACor)).Append(' rg'#10);
+  for Bloco in ABlocos do
+  begin
+    // As bordas são arredondadas antes das medidas, para vizinhos coincidirem.
+    Esquerda := Milesimos(Bloco.Esquerda);
+    Topo := Milesimos(Bloco.Topo);
+    Direita := Milesimos(Bloco.Direita);
+    Base := Milesimos(Bloco.Base);
+    FSaida.Append(FExportador.Num(Esquerda)).Append(' ').Append(FExportador.Num(-Base))
+      .Append(' ').Append(FExportador.Num(Direita - Esquerda)).Append(' ')
+      .Append(FExportador.Num(Base - Topo)).Append(' re'#10);
+  end;
+  FSaida.Append('f'#10);
 end;
 
 procedure TPintorPDF.Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double);
