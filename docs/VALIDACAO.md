@@ -87,6 +87,8 @@ operada por mensagens do Windows, sem mouse e teclado reais.
   exemplo) funcionaram. A versão Win64 foi aberta e percorrida sem erro.
 - Os PDFs dos exemplos continuam idênticos aos da etapa 1.
 
+Ícones dos botões (conferido em 30/11/2026, Win32 Debug, em segundo plano): os dez botões da barra mostram o ícone, inclusive o zoom e os desativados (cinza); o ícone da janela é o R. Não há teste automático: a unit fica fora do projeto de testes, que não usa a VCL.
+
 **Não verificado:** outras escalas de tela (125%, 150%) e troca de monitor com escalas diferentes; mouse e teclado
 reais, inclusive arrastar a barra de rolagem; uso em programa de console; janela aberta sem ser modal; formulários com
 milhares de linhas; Delphi mais novo que o 10.2; comparação com outros leitores de PDF.

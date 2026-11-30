@@ -8,17 +8,21 @@ uses
 
 type
   TExemplo = (exListagem, exPedido, exCupom, exEstilos, exCatalogo, exCodigos,
-    exTermica, exDanfeNFCe, exDanfeContingencia, exDanfeNFe, exDanfeNFeContingencia);
+    exTermica, exDanfeNFCe, exDanfeContingencia, exDanfeNFe, exDanfeNFeContingencia,
+    exPedidosItens, exPedidoCalculos, exNotasItens, exNiveis);
 
 const
   NomeDoExemplo: array[TExemplo] of string = ('Listagem de clientes', 'Pedido', 'Cupom',
     'Estilos', 'Catálogo com grupos e totais', 'Códigos de barras e QR Code',
     'Teste da impressora térmica', 'DANFE NFC-e (dados fictícios)',
     'DANFE NFC-e em contingência', 'DANFE NF-e (dados fictícios)',
-    'DANFE NF-e em contingência');
+    'DANFE NF-e em contingência', 'Pedidos com vários itens (mestre-detalhe)',
+    'Pedido com cálculos por item', 'Notas com itens e impostos (sem valor fiscal)',
+    'Cinco níveis de detalhe');
   ArquivoDoExemplo: array[TExemplo] of string = ('listagem.pdf', 'pedido.pdf', 'cupom.pdf',
     'estilos.pdf', 'catalogo.pdf', 'codigos.pdf', 'termica.pdf', 'danfe-nfce.pdf',
-    'danfe-nfce-contingencia.pdf', 'danfe-nfe.pdf', 'danfe-nfe-contingencia.pdf');
+    'danfe-nfce-contingencia.pdf', 'danfe-nfe.pdf', 'danfe-nfe-contingencia.pdf',
+    'pedidos-itens.pdf', 'pedido-calculos.pdf', 'notas-itens.pdf', 'niveis.pdf');
 
 /// Monta um dos relatórios, já finalizado. Quem chama libera o objeto.
 function MontarExemplo(AExemplo: TExemplo): TRemalina;
@@ -30,7 +34,8 @@ implementation
 uses
   System.SysUtils, System.IOUtils,
   Remalina.Tipos,
-  Exemplos.Catalogo, Exemplos.Codigos, Exemplos.Termica, Exemplos.NFCe, Exemplos.NFe;
+  Exemplos.Catalogo, Exemplos.Codigos, Exemplos.Termica, Exemplos.NFCe, Exemplos.NFe,
+  Exemplos.MestreDetalhe;
 
 type
   /// Listagem com agrupamento, subtotais, faixas alternadas e "Página X de Y".
@@ -286,6 +291,10 @@ begin
       exDanfeContingencia: MontarDanfeDeExemplo(Result, True);
       exDanfeNFe: MontarDanfeNFeDeExemplo(Result, False);
       exDanfeNFeContingencia: MontarDanfeNFeDeExemplo(Result, True);
+      exPedidosItens: MontarPedidosComItens(Result);
+      exPedidoCalculos: MontarPedidoComCalculos(Result);
+      exNotasItens: MontarNotasComItens(Result);
+      exNiveis: MontarNiveisDeDetalhe(Result);
     end;
   except
     Result.Free;

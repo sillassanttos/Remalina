@@ -30,10 +30,13 @@ uses
   Exemplos.Catalogo in 'Exemplos.Catalogo.pas',
   Exemplos.Codigos in 'Exemplos.Codigos.pas',
   Exemplos.Termica in 'Exemplos.Termica.pas',
-  Exemplos.Relatorios in 'Exemplos.Relatorios.pas';
+  Exemplos.Relatorios in 'Exemplos.Relatorios.pas',
+  Exemplos.MestreDetalhe in 'Exemplos.MestreDetalhe.pas';
 
 var
   Pasta: string;
+{$R '..\recursos\remalina.res'}
+
 begin
   try
     // Uso: ExemplosRemalina [pasta de saída]

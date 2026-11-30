@@ -25,6 +25,7 @@ uses
   Remalina.Saida.GDI in '..\src\Remalina.Saida.GDI.pas',
   Remalina.Preview.Calculos in '..\src\Remalina.Preview.Calculos.pas',
   Remalina.Preview in '..\src\Remalina.Preview.pas',
+  Remalina.Preview.Imagens in '..\src\Remalina.Preview.Imagens.pas',
   Exemplos.Marca in 'Exemplos.Marca.pas',
   Exemplos.NFCe in 'Exemplos.NFCe.pas',
   Exemplos.NFe in 'Exemplos.NFe.pas',
@@ -32,9 +33,11 @@ uses
   Exemplos.Codigos in 'Exemplos.Codigos.pas',
   Exemplos.Termica in 'Exemplos.Termica.pas',
   Exemplos.Relatorios in 'Exemplos.Relatorios.pas',
+  Exemplos.MestreDetalhe in 'Exemplos.MestreDetalhe.pas',
   Exemplos.Janela in 'Exemplos.Janela.pas';
 
 {$R *.res}
+{$R '..\recursos\remalina.res'}
 
 begin
   Application.Initialize;

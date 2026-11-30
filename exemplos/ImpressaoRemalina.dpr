@@ -35,7 +35,10 @@ uses
   Exemplos.Codigos in 'Exemplos.Codigos.pas',
   Exemplos.Termica in 'Exemplos.Termica.pas',
   Exemplos.Relatorios in 'Exemplos.Relatorios.pas',
+  Exemplos.MestreDetalhe in 'Exemplos.MestreDetalhe.pas',
   Exemplos.Impressao in 'Exemplos.Impressao.pas';
+
+{$R '..\recursos\remalina.res'}
 
 begin
   try

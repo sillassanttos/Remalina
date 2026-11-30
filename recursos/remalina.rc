@@ -1,0 +1,3 @@
+// Recursos dos programas de exemplo: o icone do projeto. O icone e gerado por
+// gerar-icone.ps1; o compilar.cmd roda o brcc32 sobre este arquivo e grava remalina.res.
+MAINICON ICON "remalina.ico"

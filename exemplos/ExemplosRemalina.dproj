@@ -72,6 +72,7 @@
         <DCCReference Include="Exemplos.Codigos.pas"/>
         <DCCReference Include="Exemplos.Termica.pas"/>
         <DCCReference Include="Exemplos.Relatorios.pas"/>
+        <DCCReference Include="Exemplos.MestreDetalhe.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

@@ -13,6 +13,9 @@ if "%BDS_BIN%"=="" set "BDS_BIN=%ProgramFiles(x86)%\Embarcadero\Studio\19.0\bin"
 if not exist "%BDS_BIN%\rsvars.bat" goto semdelphi
 call "%BDS_BIN%\rsvars.bat"
 
+echo === Icone do projeto (recursos\remalina.rc)
+"%BDS_BIN%\brcc32.exe" -fo recursos\remalina.res recursos\remalina.rc || goto falha
+
 echo === Exemplos
 msbuild exemplos\ExemplosRemalina.dproj /t:Build /p:Config=%CONFIG% /p:Platform=Win32 /v:minimal /nologo || goto falha
 "bin\Win32\%CONFIG%\ExemplosRemalina.exe" exemplos\saida || goto falha

@@ -1,4 +1,4 @@
-# Roteiro
+﻿# Roteiro
 
 | Etapa | Entrega | Pronta quando | Situação |
 |---|---|---|---|
@@ -18,20 +18,21 @@ A numeração não obriga a ordem. A base dos itens com imagens e agrupamentos f
 
 Visual:
 
-- [ ] Ícone do projeto (nos programas de exemplo e na janela de pré-visualização)
-- [ ] Imagens em todos os botões da pré-visualização
+- [x] Ícone do projeto (nos programas de exemplo e na janela de pré-visualização): ecursos\remalina.ico, desenhado por ecursos\gerar-icone.ps1 e compilado pelo compilar.cmd com o rcc32; conferido na barra de título da pré-visualização em 30/11/2026
+- [x] Imagens em todos os botões da pré-visualização: ícones desenhados por código (Remalina.Preview.Imagens); conferidos na janela em 30/11/2026
 
 Recursos de relatório:
 
-- [ ] Logotipo da empresa no relatório
-- [ ] Cabeçalho de página, rodapé de página e sumário (resumo ao final do relatório)
+- [x] Logotipo da empresa no relatório (já no exemplo "Catálogo", com `Rel.Imagem`; conferido no PDF em 30/11/2026)
+- [x] Cabeçalho de página, rodapé de página e sumário (resumo ao final do relatório) (já em `Remalina.Faixas`, com
+  testes e uso no "Catálogo"; conferido no PDF em 30/11/2026)
 
 Exemplos, do mais simples ao mais completo:
 
-- [ ] Mestre-detalhe: pedido com vários itens e nota com vários itens
-- [ ] Pedido com cálculos (por item e totais)
-- [ ] Nota com itens, impostos e totalizadores, sem valor fiscal
-- [ ] Vários níveis de detalhe (pai, filho, neto, bisneto e tataraneto), com totais em cada nível, cabeçalho, rodapé e
+- [x] Mestre-detalhe: pedido com vários itens e nota com vários itens (exemplos "Pedidos com vários itens" e "Notas com itens e impostos"; conferidos no TXT e no PDF em 30/11/2026)
+- [x] Pedido com cálculos (por item e totais) (exemplo "Pedido com cálculos por item"; conferido no TXT e no PDF em 30/11/2026)
+- [x] Nota com itens, impostos e totalizadores, sem valor fiscal (exemplo "Notas com itens e impostos"; conferida no PDF em 30/11/2026)
+- [x] Vários níveis de detalhe (pai, filho, neto, bisneto e tataraneto), com totais em cada nível, cabeçalho, rodapé e
   sumário
 
 Cuidados: ícones, imagens e logotipo próprios ou de licença compatível com a MIT; logotipo, empresas e valores

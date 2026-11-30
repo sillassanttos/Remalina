@@ -10,7 +10,7 @@ uses
   Winapi.Windows, Winapi.Messages,
   System.SysUtils, System.Classes, System.Types, System.Math,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Dialogs,
-  Remalina.Documento, Remalina.Relatorio, Remalina.Preview.Calculos;
+  Remalina.Documento, Remalina.Relatorio, Remalina.Preview.Calculos, Remalina.Preview.Imagens;
 
 /// Finaliza o relatório, abre a pré-visualização e espera a janela ser fechada.
 procedure PreVisualizar(ARelatorio: TRemalina); overload;
@@ -94,11 +94,13 @@ type
     FMais: TButton;
     FPercentual: TLabel;
     FSalvar: TButton;
+    FIcones: TImageList;
     FProximaPosicao: Integer;
     FGiroAcumulado: Integer;
     function Pixels(AValor: Integer): Integer;
+    /// Sem ATitulo, o botão mostra só o ícone, centralizado.
     function NovoBotao(const ATitulo, ADica: string; ALargura: Integer;
-      AAoClicar: TNotifyEvent): TButton;
+      AIcone: TImagemDoBotao; AAoClicar: TNotifyEvent): TButton;
     function NovoRotulo(const ATitulo: string; ALargura: Integer): TLabel;
     procedure Separar;
     procedure CriarBarra;
@@ -541,12 +543,18 @@ begin
 end;
 
 function TJanelaPreVisualizacao.NovoBotao(const ATitulo, ADica: string; ALargura: Integer;
-  AAoClicar: TNotifyEvent): TButton;
+  AIcone: TImagemDoBotao; AAoClicar: TNotifyEvent): TButton;
 begin
   Result := TButton.Create(Self);
   Result.Parent := FBarra;
   Result.SetBounds(FProximaPosicao, Pixels(6), Pixels(ALargura), Pixels(27));
   Result.Caption := ATitulo;
+  Result.Images := FIcones;
+  Result.ImageIndex := Ord(AIcone);
+  if ATitulo = '' then
+    Result.ImageAlignment := iaCenter
+  else
+    Result.ImageAlignment := iaLeft;
   Result.Hint := ADica;
   Result.ShowHint := True;
   Result.OnClick := AAoClicar;
@@ -577,10 +585,11 @@ begin
   FBarra.Align := alTop;
   FBarra.Height := Pixels(39);
   FBarra.BevelOuter := bvNone;
+  FIcones := CriarIconesDosBotoes(Self);
 
   FProximaPosicao := Pixels(8);
-  FPrimeira := NovoBotao('«', 'Primeira página (Home)', 32, ClicarPrimeira);
-  FAnterior := NovoBotao('‹', 'Página anterior (Ctrl+Page Up)', 32, ClicarAnterior);
+  FPrimeira := NovoBotao('', 'Primeira página (Home)', 32, imPrimeira, ClicarPrimeira);
+  FAnterior := NovoBotao('', 'Página anterior (Ctrl+Page Up)', 32, imAnterior, ClicarAnterior);
   NovoRotulo('Página', 48);
   FNumero := TEdit.Create(Self);
   FNumero.Parent := FBarra;
@@ -593,19 +602,20 @@ begin
   FNumero.OnExit := NumeroSaiu;
   Inc(FProximaPosicao, FNumero.Width + Pixels(2));
   FTotal := NovoRotulo('', 52);
-  FProxima := NovoBotao('›', 'Próxima página (Ctrl+Page Down)', 32, ClicarProxima);
-  FUltima := NovoBotao('»', 'Última página (End)', 32, ClicarUltima);
+  FProxima := NovoBotao('', 'Próxima página (Ctrl+Page Down)', 32, imProxima, ClicarProxima);
+  FUltima := NovoBotao('', 'Última página (End)', 32, imUltima, ClicarUltima);
 
   Separar;
-  FMenos := NovoBotao('−', 'Diminuir o zoom (Ctrl+menos)', 32, ClicarMenos);
+  FMenos := NovoBotao('', 'Diminuir o zoom (Ctrl+menos)', 32, imMenos, ClicarMenos);
   FPercentual := NovoRotulo('', 48);
-  FMais := NovoBotao('+', 'Aumentar o zoom (Ctrl+mais)', 32, ClicarMais);
-  NovoBotao('100%', 'Tamanho real (Ctrl+1)', 48, ClicarTamanhoReal);
-  NovoBotao('Largura', 'Ajustar à largura da página (Ctrl+2)', 68, ClicarLargura);
-  NovoBotao('Página inteira', 'Mostrar a página inteira (Ctrl+0)', 96, ClicarPaginaInteira);
+  FMais := NovoBotao('', 'Aumentar o zoom (Ctrl+mais)', 32, imMais, ClicarMais);
+  NovoBotao('100%', 'Tamanho real (Ctrl+1)', 66, imTamanhoReal, ClicarTamanhoReal);
+  NovoBotao('Largura', 'Ajustar à largura da página (Ctrl+2)', 86, imLargura, ClicarLargura);
+  NovoBotao('Página inteira', 'Mostrar a página inteira (Ctrl+0)', 116, imPaginaInteira,
+    ClicarPaginaInteira);
 
   Separar;
-  FSalvar := NovoBotao('Salvar PDF...', 'Salvar em PDF (Ctrl+S)', 96, ClicarSalvar);
+  FSalvar := NovoBotao('Salvar PDF...', 'Salvar em PDF (Ctrl+S)', 118, imSalvar, ClicarSalvar);
   Inc(FProximaPosicao, Pixels(6));
 end;
 
