@@ -40,6 +40,20 @@
 - Configuração de impressão (`TConfiguracaoDeImpressao`, unit `Remalina.Impressao`), gravável em arquivo INI.
 - Exemplo "Teste da impressora térmica" e programa `ImpressaoRemalina`, que lista impressoras, grava os comandos em
   arquivo ou imprime um exemplo.
+- DANFE NFC-e em bobina, de 32 a 64 colunas, a partir do XML autorizado ou em contingência offline (`TDanfeNFCe`, unit
+  `Remalina.DANFE.NFCe`), ainda sem conferência com XML de homologação. Leiaute atendido, conforme os documentos
+  vigentes em 30/11/2026:
+  - Manual de Padrões do DANFE NFC-e e QR Code, versão 6.0 (março de 2025), com o QR Code centralizado (versões 2.00 e
+    3.00, como vierem no XML);
+  - Contingência off-line para NFC-e, versão 2.0;
+  - NT 2025.001, versão 1.03 (QR Code versão 3);
+  - NT 2026.004, versão 1.01 (CNPJ alfanumérico);
+  - tabela de meios de pagamento publicada em 06/03/2026 (IT 2024.002, versão 1.11);
+  - a NT 2025.002, versão 1.53, ainda não altera o DANFE; a NT 2026.010 trata só da NF-e.
+- Leitura do XML da NFC-e 4.00 (`LerNFCe`, unit `Remalina.NFCe`) e apoio aos documentos fiscais (`Remalina.DFe`), com
+  o OmniXML da RTL.
+- Exemplos "DANFE NFC-e" e "DANFE NFC-e em contingência", com XML fictício; `ExemplosRemalina danfe` gera o DANFE de
+  um XML e `ImpressaoRemalina imprimir-danfe` o imprime.
 
 ### Mudou
 

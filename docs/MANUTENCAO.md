@@ -10,6 +10,7 @@ precisa dizer o que quebrou.
 | Etapas 1 e 2 | 0.1.0 |
 | Etapas 3 e 4 | 0.2.0 e 0.3.0 |
 | Etapa 5 | 0.4.0 |
+| Etapa 6 | 0.5.0 |
 | API estável | 1.0.0 |
 
 ## Branches e commits
@@ -20,7 +21,7 @@ precisa dizer o que quebrou.
 
 ## Publicar uma versão
 
-1. Cumprir o item 8 de [VALIDACAO.md](VALIDACAO.md).
+1. Cumprir o item 9 de [VALIDACAO.md](VALIDACAO.md).
 2. Mover o trecho "Não publicado" do `CHANGELOG.md` para a nova versão, com a data.
 3. Integrar na `main`, criar a etiqueta `vX.Y.Z` e a *release* no GitHub.
 
@@ -38,6 +39,8 @@ próprio em repositório público permitiria que código de terceiros rodasse na
   `Remalina.Impressao.Windows` e ela usam a API do Windows.
 - As páginas de código das impressoras (850, 858, 860 e 1252) vêm da conversão da RTL, que no Windows usa as tabelas
   do sistema.
+- O XML dos documentos fiscais é lido com o OmniXML, que vem na RTL (`Xml.omnixmldom`), sem MSXML nem outra API do
+  Windows.
 
 ## Dependências
 
@@ -53,5 +56,14 @@ próprio em repositório público permitiria que código de terceiros rodasse na
 
 ## Mudanças fiscais
 
-Quando a biblioteca passar a desenhar DANFE, acompanhar as notas técnicas do Portal Nacional da NF-e e registrar no
-código e no `CHANGELOG.md` a versão atendida.
+Para o DANFE, acompanhar no Portal Nacional da NF-e as abas "Manuais", "Notas Técnicas", "Informes Técnicos" e
+"Diversos" e registrar no código e no `CHANGELOG.md` a versão atendida. Antes de mudar o leiaute, ler o documento: não
+preencher de memória.
+
+| O que acompanhar | Onde muda no código |
+|---|---|
+| Manual do DANFE NFC-e e QR Code e notas técnicas da NFC-e | `Remalina.DANFE.NFCe` (cabeçalho da unit) e, se o XML mudar, `Remalina.NFCe` |
+| Tabela de meios de pagamento (aba "Diversos") | `MeiosDePagamento` em `Remalina.DANFE.NFCe` |
+| Campos da reforma tributária no DANFE NFC-e (a NT 2025.002 anuncia para uma versão futura) | `Totais` e `Itens` em `Remalina.DANFE.NFCe` |
+
+Documentos baixados do Portal não entram no repositório.

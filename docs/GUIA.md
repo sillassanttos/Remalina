@@ -502,6 +502,88 @@ barras sai o texto legível, e o QR Code não sai.
   original e a LX-810) não o têm: ligue `PosicionarComEspacos`.
 - Pelo mesmo manual, a densidade de 15 por polegada não existe em todos os modelos de 9 agulhas.
 
+## DANFE NFC-e
+
+O documento auxiliar da Nota Fiscal de Consumidor Eletrônica, em bobina, a partir do XML da nota. A biblioteca **só
+desenha**: não assina, não transmite, não consulta a SEFAZ e não guarda nada.
+
+> Em conferência: ainda não foi comparado com um XML de homologação nem impresso. Veja
+> [a situação](VALIDACAO.md#8-situação-do-danfe-nfc-e-etapa-6). As regras de cada estado não foram conferidas.
+
+```pascal
+uses
+  Remalina.Relatorio, Remalina.NFCe, Remalina.DANFE.NFCe;
+
+Rel := TRemalina.Create;
+Danfe := TDanfeNFCe.Create;
+try
+  Nota := LerNFCeDeArquivo('nfce-autorizada.xml'); // ou LerNFCe(Texto) ou LerNFCe(Bytes)
+  Danfe.Montar(Nota, Rel);                         // o relatório sai finalizado
+  Rel.ExportarPDF('danfe.pdf');                    // ou PreVisualizar, ou Imprimir
+finally
+  Danfe.Free;
+  Rel.Free;
+end;
+```
+
+`Montar` descarta o que houver no relatório, define a grade (17 colunas e 8 linhas por polegada, com a altura do
+conteúdo) e desenha o cupom. Confira `Rel.Avisos` depois.
+
+| Propriedade de `TDanfeNFCe` | Efeito | Padrão |
+|---|---|---|
+| `Colunas` | Largura do cupom, de 32 a 64 | 48 (bobina de 80 mm) |
+| `ImprimirItens` | Desligado, sai o DANFE resumido, onde a UF permitir. Na contingência os itens saem sempre | ligado |
+| `ImprimirTributos` | Linha dos tributos totais (Lei 12.741/2012), quando o XML tem `vTotTrib` | ligado |
+| `Via` | Na contingência, `viaConsumidor` ou `viaEstabelecimento`. Para as duas vias, monte e imprima duas vezes | `viaConsumidor` |
+
+### Que XML é aceito
+
+| Situação | XML | Resultado |
+|---|---|---|
+| Autorizada | `nfeProc`, com `cStat` 100 ou 150 | DANFE com o protocolo |
+| Contingência offline (`tpEmis` 9) | `NFe` assinada, sem protocolo | DANFE com "EMITIDA EM CONTINGÊNCIA / Pendente de autorização" |
+| Contingência já autorizada | `nfeProc` | DANFE com o aviso de contingência, sem "Pendente", e com o protocolo |
+| Sem protocolo em emissão normal, rejeitada ou denegada | | Erro |
+| Contingência EPEC, NF-e (modelo 55), outro leiaute | | Erro (não atendidos) |
+
+A assinatura não é verificada. Um **cancelamento** é registrado em um evento à parte: o XML autorizado continua sendo
+aceito, então é o seu programa que precisa saber se a nota foi cancelada. O XML precisa estar em UTF-8; documentos com
+DOCTYPE são recusados.
+
+### O que sai no cupom
+
+Na ordem do manual: cabeçalho do emitente; aviso de contingência; itens (código, descrição, quantidade, unidade, valor
+unitário e total); quantidade de itens, totais e pagamentos; endereço de consulta e chave de acesso; consumidor;
+número, série, data e protocolo; mensagens do fisco e de homologação; QR Code centralizado; tributos e informações
+complementares.
+
+- Os textos e o QR Code são os do XML; nada é calculado além do valor total (produtos mais serviços).
+- As datas saem no fuso escrito na data de emissão; se ela vier em UTC, no fuso do computador.
+- "Valor a Pagar" aparece quando há desconto ou acréscimo, ou quando o valor da nota difere do total.
+- O nome da forma de pagamento vem da tabela oficial; em "Outros", da descrição do XML.
+- O QR Code tem nível M e é desenhado com pelo menos 25 mm de lado, sem a margem em branco (o manual pede 22 mm).
+- Uma nota com mais de 1.500 linhas continua em outra página.
+
+### Em cada saída
+
+| Saída | Serve como DANFE |
+|---|---|
+| PDF, HTML, pré-visualização e impressora do Windows | Sim. A página tem a largura da grade; as margens laterais são as que a impressora deixa |
+| ESC/POS | Sim. Em 58 mm, use `Colunas := 32` e `Config.LarguraEmPontos := 384` (420 na Epson TM-T20) |
+| TXT e ESC/P | **Não**: não desenham o QR Code, que é obrigatório |
+
+Não há DANFE em folha A4, logotipo no cabeçalho, QR Code na lateral nem desconto ou frete detalhados por item.
+
+Os programas de exemplo geram e imprimem o DANFE de um arquivo. O primeiro comando não imprime nada:
+
+```powershell
+.\bin\Win32\Debug\ExemplosRemalina.exe danfe nota.xml pasta-de-saida
+```
+
+```powershell
+.\bin\Win32\Debug\ImpressaoRemalina.exe imprimir-danfe nota.xml escpos "Nome da impressora"
+```
+
 ## Quando algo não cabe
 
 | Situação | Comportamento |
@@ -543,6 +625,9 @@ o que ela não tiver vira `?`, e nenhum caractere do texto é enviado como coman
 | `Remalina.Saida.Grade` | A página em caracteres: molduras, páginas de código e linhas impressas | RTL |
 | `Remalina.Saida.ESCPOS`, `Remalina.Saida.ESCP` | Comandos de impressora térmica e matricial | RTL |
 | `Remalina.Impressao` | Configuração de impressão e posição na folha | RTL |
+| `Remalina.DFe` | Leitura do XML e formatação dos campos dos documentos fiscais | RTL (com o OmniXML) |
+| `Remalina.NFCe` | Leitura do XML da NFC-e | RTL (com o OmniXML) |
+| `Remalina.DANFE.NFCe` | Desenho do DANFE NFC-e | RTL |
 | `Remalina.Preview.Calculos` | Zoom, navegação e rolagem | RTL |
 | `Remalina.Saida.GDI` | Desenho de uma página em um `HDC` | API do Windows |
 | `Remalina.Impressao.Windows` | Impressoras, envio à fila e impressão pelo driver | API do Windows |

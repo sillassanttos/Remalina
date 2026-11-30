@@ -27,6 +27,11 @@ ESC/POS or ESC/P. Code, API and documentation are in Brazilian Portuguese. Early
 - Pré-visualização na tela, com zoom, navegação entre páginas e botão para salvar em PDF (VCL)
 - Impressão pelo driver do Windows, com escolha de impressora, cópias e páginas, e configuração gravável em arquivo
 - Comandos ESC/POS (térmica) e ESC/P (matricial), gerados em memória ou enviados direto à fila da impressora
+- DANFE NFC-e em bobina a partir do XML autorizado, **ainda em conferência** (veja abaixo)
+
+**DANFE NFC-e em conferência:** montado a partir dos manuais do Portal Nacional da NF-e e testado só com XML fictício.
+Não foi conferido com XML de homologação nem em papel; veja
+[a situação do DANFE](docs/VALIDACAO.md#8-situação-do-danfe-nfc-e-etapa-6).
 
 **Conferência em papel parcial:** só em uma térmica de 80 mm (Epson TM-T20). A impressão matricial, a bobina de 58 mm
 e impressoras de folha não foram testadas; veja
@@ -34,7 +39,7 @@ e impressoras de folha não foram testadas; veja
 
 ## O que está no [roteiro](docs/ROTEIRO.md)
 
-DANFE de NFC-e e NF-e e, mais adiante, ícones, logotipo e exemplos mestre-detalhe.
+A conferência do DANFE NFC-e, o DANFE da NF-e e, mais adiante, ícones, logotipo e exemplos mestre-detalhe.
 
 ## Começando
 
@@ -111,6 +116,23 @@ try
   Imprimir(Rel, Config);
 finally
   Config.Free;
+end;
+```
+
+Para o DANFE NFC-e, leia o XML autorizado e monte o cupom. A biblioteca só desenha o documento auxiliar: não assina,
+não transmite e não consulta a SEFAZ.
+
+```pascal
+uses
+  Remalina.NFCe, Remalina.DANFE.NFCe;
+
+// ... com um TRemalina criado:
+Danfe := TDanfeNFCe.Create;
+try
+  Danfe.Montar(LerNFCeDeArquivo('nfce-autorizada.xml'), Rel);
+  Rel.ExportarPDF('danfe.pdf'); // ou PreVisualizar(Rel), ou Imprimir(Rel, Config)
+finally
+  Danfe.Free;
 end;
 ```
 
