@@ -7,7 +7,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, System.ZLib,
-  Remalina.Tipos, Remalina.Documento, Remalina.Desenho;
+  Remalina.Tipos, Remalina.Documento, Remalina.Desenho, Remalina.Imagem, Remalina.Saida.Arquivo;
 
 type
   TExportadorPDF = class
@@ -16,6 +16,7 @@ type
     FDestino: TStream;
     FInicio: Int64;
     FPosicoes: TArray<Int64>;
+    FDocumento: TDocumento;
     FConfig: TConfiguracaoPagina;
     FGeometria: TGeometria;
     FNumeros: TFormatSettings;
@@ -27,7 +28,11 @@ type
     procedure EscreverBytes(const ABytes: TBytes);
     procedure IniciarObjeto(ANumero: Integer);
     procedure EscreverObjeto(ANumero: Integer; const ACorpo: string);
-    procedure EscreverConteudo(ANumero: Integer; const AConteudo: string);
+    procedure EscreverFluxo(ANumero: Integer; const ADicionario: string; const ADados: TBytes;
+      const AFiltro: string);
+    procedure EscreverComprimivel(ANumero: Integer; const ADicionario: string;
+      const ADados: TBytes);
+    procedure EscreverImagem(ANumero: Integer; AImagem: TImagem);
     function ConteudoDaPagina(APagina: TPagina; ANumero, ATotal: Integer): string;
   public
     constructor Create;
@@ -54,6 +59,7 @@ type
     procedure Segmento(AX1, AY1, AX2, AY2: Double); override;
     procedure Contorno(AX, AY, ALargura, AAltura: Double); override;
     procedure Escrever(const ATexto: TTextoDesenhado); override;
+    procedure Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double); override;
   end;
 
 const
@@ -144,36 +150,91 @@ begin
   Escrever(ACorpo + #10'endobj'#10);
 end;
 
-procedure TExportadorPDF.EscreverConteudo(ANumero: Integer; const AConteudo: string);
+procedure TExportadorPDF.EscreverFluxo(ANumero: Integer; const ADicionario: string;
+  const ADados: TBytes; const AFiltro: string);
 var
-  Dados: TBytes;
-  Memoria: TMemoryStream;
-  Compressor: TZCompressionStream;
   Filtro: string;
 begin
-  Dados := TEncoding.ASCII.GetBytes(AConteudo);
   Filtro := '';
-  if FComprimir and (Length(Dados) > 0) then
-  begin
-    Memoria := TMemoryStream.Create;
-    try
-      Compressor := TZCompressionStream.Create(Memoria);
-      try
-        Compressor.WriteBuffer(Dados[0], Length(Dados));
-      finally
-        Compressor.Free; // grava o restante dos dados comprimidos
-      end;
-      SetLength(Dados, Memoria.Size);
-      Move(Memoria.Memory^, Dados[0], Memoria.Size);
-      Filtro := ' /Filter /FlateDecode';
-    finally
-      Memoria.Free;
-    end;
-  end;
+  if AFiltro <> '' then
+    Filtro := ' /Filter /' + AFiltro;
   IniciarObjeto(ANumero);
-  Escrever('<< /Length ' + IntToStr(Length(Dados)) + Filtro + ' >>'#10'stream'#10);
-  EscreverBytes(Dados);
+  Escrever('<< ' + ADicionario + '/Length ' + IntToStr(Length(ADados)) + Filtro +
+    ' >>'#10'stream'#10);
+  EscreverBytes(ADados);
   Escrever(#10'endstream'#10'endobj'#10);
+end;
+
+procedure TExportadorPDF.EscreverComprimivel(ANumero: Integer; const ADicionario: string;
+  const ADados: TBytes);
+var
+  Comprimidos: TBytes;
+  Memoria: TMemoryStream;
+  Compressor: TZCompressionStream;
+begin
+  if not FComprimir or (Length(ADados) = 0) then
+  begin
+    EscreverFluxo(ANumero, ADicionario, ADados, '');
+    Exit;
+  end;
+
+  Memoria := TMemoryStream.Create;
+  try
+    Compressor := TZCompressionStream.Create(Memoria);
+    try
+      Compressor.WriteBuffer(ADados[0], Length(ADados));
+    finally
+      Compressor.Free; // grava o restante dos dados comprimidos
+    end;
+    SetLength(Comprimidos, Memoria.Size);
+    Move(Memoria.Memory^, Comprimidos[0], Memoria.Size);
+  finally
+    Memoria.Free;
+  end;
+  EscreverFluxo(ANumero, ADicionario, Comprimidos, 'FlateDecode');
+end;
+
+// O JPEG vai como está no arquivo. O PNG vira pixels RGB e, quando há transparência, uma
+// segunda imagem em tons de cinza, no objeto seguinte, com a opacidade de cada pixel.
+procedure TExportadorPDF.EscreverImagem(ANumero: Integer; AImagem: TImagem);
+var
+  Cabecalho, Cores, Mascara: string;
+  Dados: TBytes;
+  I, Total: Integer;
+begin
+  Cabecalho := Format('/Type /XObject /Subtype /Image /Width %d /Height %d /BitsPerComponent 8 ',
+    [AImagem.Largura, AImagem.Altura]);
+
+  if AImagem.Formato = fiJPEG then
+  begin
+    if AImagem.Componentes = 1 then
+      Cores := '/ColorSpace /DeviceGray '
+    else
+      Cores := '/ColorSpace /DeviceRGB ';
+    EscreverFluxo(ANumero, Cabecalho + Cores, AImagem.Dados, 'DCTDecode');
+    Exit;
+  end;
+
+  Total := AImagem.Largura * AImagem.Altura;
+  SetLength(Dados, 3 * Total);
+  for I := 0 to Total - 1 do
+  begin
+    Dados[3 * I] := AImagem.Pixels[4 * I + 2];
+    Dados[3 * I + 1] := AImagem.Pixels[4 * I + 1];
+    Dados[3 * I + 2] := AImagem.Pixels[4 * I];
+  end;
+  Mascara := '';
+  if AImagem.TemTransparencia then
+    Mascara := '/SMask ' + IntToStr(ANumero + 1) + ' 0 R ';
+  EscreverComprimivel(ANumero, Cabecalho + '/ColorSpace /DeviceRGB ' + Mascara, Dados);
+
+  if AImagem.TemTransparencia then
+  begin
+    SetLength(Dados, Total);
+    for I := 0 to Total - 1 do
+      Dados[I] := AImagem.Pixels[4 * I + 3];
+    EscreverComprimivel(ANumero + 1, Cabecalho + '/ColorSpace /DeviceGray ', Dados);
+  end;
 end;
 
 // O desenho chega em coordenadas da grade: X cresce para a direita e Y para baixo.
@@ -232,6 +293,15 @@ begin
     .Append(FExportador.TextoPDF(ATexto.Texto)).Append(' Tj ET'#10);
 end;
 
+procedure TPintorPDF.Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double);
+begin
+  // A imagem ocupa um quadrado de lado 1, esticado e levado ao lugar pela matriz.
+  FSaida.Append('q ').Append(FExportador.Num(ALargura)).Append(' 0 0 ')
+    .Append(FExportador.Num(AAltura)).Append(' ').Append(FExportador.Num(AX)).Append(' ')
+    .Append(FExportador.Num(-(AY + AAltura))).Append(' cm /Im')
+    .Append(FExportador.FDocumento.Imagens.IndexOf(AImagem) + 1).Append(' Do Q'#10);
+end;
+
 function TExportadorPDF.ConteudoDaPagina(APagina: TPagina; ANumero, ATotal: Integer): string;
 var
   Saida: TStringBuilder;
@@ -259,17 +329,31 @@ end;
 procedure TExportadorPDF.Salvar(ADocumento: TDocumento; ADestino: TStream);
 var
   Total, I, Objetos, ObjetoPagina: Integer;
-  Filhas, Recursos, Caixa: string;
+  Filhas, Recursos, Imagens, Caixa: string;
+  ObjetosDasImagens: TArray<Integer>;
   PosicaoXref: Int64;
 begin
   ADocumento.ExigirPaginas;
   Total := ADocumento.Paginas.Count;
 
+  FDocumento := ADocumento;
   FDestino := ADestino;
   FInicio := ADestino.Position;
   FConfig := ADocumento.Configuracao;
   FGeometria := CalcularGeometria(FConfig);
+
+  // As imagens vêm depois das páginas; as transparentes ocupam dois objetos.
   Objetos := PrimeiroObjetoDePagina + 2 * Total;
+  SetLength(ObjetosDasImagens, ADocumento.Imagens.Count);
+  Imagens := '';
+  for I := 0 to ADocumento.Imagens.Count - 1 do
+  begin
+    ObjetosDasImagens[I] := Objetos;
+    Imagens := Imagens + '/Im' + IntToStr(I + 1) + ' ' + IntToStr(Objetos) + ' 0 R ';
+    Inc(Objetos, 1 + Ord(ADocumento.Imagens[I].TemTransparencia));
+  end;
+  if Imagens <> '' then
+    Imagens := '/XObject << ' + Imagens + '>> ';
   SetLength(FPosicoes, Objetos);
 
   Escrever('%PDF-1.4'#10);
@@ -300,10 +384,14 @@ begin
   begin
     ObjetoPagina := PrimeiroObjetoDePagina + 2 * I;
     EscreverObjeto(ObjetoPagina, '<< /Type /Page /Parent 2 0 R /MediaBox ' + Caixa +
-      ' /Resources << /Font << ' + Recursos + '>> >> /Contents ' +
+      ' /Resources << /Font << ' + Recursos + '>> ' + Imagens + '>> /Contents ' +
       IntToStr(ObjetoPagina + 1) + ' 0 R >>');
-    EscreverConteudo(ObjetoPagina + 1, ConteudoDaPagina(ADocumento.Paginas[I], I + 1, Total));
+    EscreverComprimivel(ObjetoPagina + 1, '',
+      TEncoding.ASCII.GetBytes(ConteudoDaPagina(ADocumento.Paginas[I], I + 1, Total)));
   end;
+
+  for I := 0 to ADocumento.Imagens.Count - 1 do
+    EscreverImagem(ObjetosDasImagens[I], ADocumento.Imagens[I]);
 
   // Tabela de referências: cada entrada tem exatamente 20 bytes.
   PosicaoXref := FDestino.Position - FInicio;
@@ -315,20 +403,12 @@ begin
 end;
 
 procedure TExportadorPDF.SalvarEmArquivo(ADocumento: TDocumento; const AArquivo: string);
-var
-  Memoria: TMemoryStream;
-  Pasta: string;
 begin
-  Memoria := TMemoryStream.Create;
-  try
-    Salvar(ADocumento, Memoria);
-    Pasta := ExtractFilePath(ExpandFileName(AArquivo));
-    if not ForceDirectories(Pasta) then
-      raise ERemalina.CreateFmt('Não foi possível criar a pasta "%s".', [Pasta]);
-    Memoria.SaveToFile(AArquivo);
-  finally
-    Memoria.Free;
-  end;
+  GravarArquivo(AArquivo,
+    procedure(ADestino: TStream)
+    begin
+      Salvar(ADocumento, ADestino);
+    end);
 end;
 
 end.

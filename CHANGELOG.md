@@ -17,3 +17,16 @@
 - `TExportadorPDF.SalvarEmArquivo` e `TDocumento.ExigirPaginas`.
 - Exemplo com janela (`exemplos/PreVisualizacaoRemalina.dpr`); `MontarExemplo` permite usar os relatórios fictícios sem
   gravar arquivo.
+- Imagens PNG e JPEG (`Rel.Imagem`, unit `Remalina.Imagem`) no PDF, no HTML e na pré-visualização, com transparência e
+  uma cópia só por imagem.
+- Texto com quebra por palavra (`Rel.Paragrafo`, `Rel.QuebrarParagrafo`, unit `Remalina.Texto`).
+- Faixas (`Remalina.Faixas`): quebra de página automática, grupos em vários níveis com cabeçalho repetido, totais por
+  nível, cabeçalho e rodapé de página e sumário.
+- Saída em HTML (`ExportarHTML`, `SalvarHTML`): um arquivo, com páginas em SVG nas posições do PDF.
+- Saída em TXT (`ExportarTXT`, `SalvarTXT`), com molduras em caracteres e opções de codificação.
+- Exemplo "Catálogo" com faixas, imagem e parágrafos. Todos os exemplos passam a ser gerados em PDF, HTML e TXT.
+
+### Mudou
+
+- Quem estendeu `TPintor` precisa implementar o novo método `Imagem`.
+- A gravação em arquivo das saídas passou para `Remalina.Saida.Arquivo`.

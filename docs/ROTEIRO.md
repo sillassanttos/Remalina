@@ -4,8 +4,8 @@
 |---|---|---|---|
 | 1 | Documento, texto, estilos, alinhamento, linhas, caixas, PDF | Testes passam e os exemplos geram PDF correto | **Concluída** |
 | 2 | Pré-visualização com zoom e navegação | A tela mostra o mesmo que o PDF | **Concluída** |
-| 3 | HTML, TXT, imagens, faixas (grupo e total) e quebra de texto por palavra | Exemplos reproduzidos nas novas saídas | Próxima |
-| 4 | EAN-13, EAN-8, Code 128, ITF, Code 39 e QR Code | Dígitos testados e leitura conferida em aparelho | Pendente |
+| 3 | HTML, TXT, imagens, faixas (grupo e total) e quebra de texto por palavra | Exemplos reproduzidos nas novas saídas | **Concluída** |
+| 4 | EAN-13, EAN-8, Code 128, ITF, Code 39 e QR Code | Dígitos testados e leitura conferida em aparelho | Próxima |
 | 5 | Impressora do Windows, ESC/POS, ESC/P e configuração de impressão | Cupom impresso em térmica; bytes ESC/P conferidos | Pendente |
 | 6 | DANFE NFC-e a partir do XML autorizado | Conferido com XML de homologação | Pendente |
 | 7 | DANFE NF-e a partir do XML autorizado | Idem, no leiaute vigente na data | Pendente |
@@ -13,7 +13,8 @@
 
 ## Etapa 8: ícones, logotipo e relatórios complexos
 
-A numeração não obriga a ordem. Os itens com imagens e agrupamentos dependem das imagens e das faixas da etapa 3.
+A numeração não obriga a ordem. A base dos itens com imagens e agrupamentos ficou pronta na etapa 3 (`Rel.Imagem` e
+`Remalina.Faixas`); o exemplo "Catálogo" mostra o uso, mas não substitui os itens abaixo.
 
 Visual:
 
@@ -57,6 +58,5 @@ arquivo de origem versionado.
 
 ## Ideias de primeiras contribuições
 
-- Método de parágrafo com quebra por palavra
-- Exportação para TXT
+- Salvar em HTML e TXT também pela janela de pré-visualização
 - Mais exemplos (recibo, etiqueta, régua para formulários)
