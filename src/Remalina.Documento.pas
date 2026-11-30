@@ -7,7 +7,7 @@ interface
 
 uses
   System.SysUtils, System.Math, System.Generics.Collections,
-  Remalina.Tipos, Remalina.Imagem;
+  Remalina.Tipos, Remalina.Imagem, Remalina.Codigos, Remalina.QRCode;
 
 const
   /// Trocada pelo número da página na hora de gerar a saída.
@@ -64,6 +64,24 @@ type
     /// Pertence ao documento.
     Imagem: TImagem;
     Ajuste: TAjusteImagem;
+  end;
+
+  /// Código de barras ocupando as células informadas, com as margens em branco incluídas.
+  TComandoBarras = class(TComandoArea)
+  public
+    Simbologia: TSimbologia;
+    /// Os dados como foram informados; Codigo.Texto é o que aparece escrito.
+    Dados: string;
+    Codigo: TCodigoDeBarras;
+    /// Escreve o texto legível na última linha da área.
+    MostrarTexto: Boolean;
+  end;
+
+  /// QR Code quadrado, o maior que couber nas células informadas, centralizado.
+  TComandoQR = class(TComandoArea)
+  public
+    Dados: string;
+    Matriz: TMatrizQR;
   end;
 
   TPagina = class

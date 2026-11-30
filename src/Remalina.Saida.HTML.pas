@@ -44,6 +44,7 @@ type
     procedure Contorno(AX, AY, ALargura, AAltura: Double); override;
     procedure Escrever(const ATexto: TTextoDesenhado); override;
     procedure Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double); override;
+    procedure Blocos(const ABlocos: TArray<TBloco>; ACor: TCor); override;
   end;
 
 function CorHTML(ACor: TCor): string;
@@ -122,6 +123,29 @@ begin
     FExportador.Num(ATexto.LinhaBase), FExportador.Num(ATexto.Tamanho), CorHTML(ATexto.Cor),
     Atributos, FExportador.Num((Ultimo - Primeiro + 1) * ATexto.Avanco),
     Escapar(Copy(Conteudo, Primeiro, Ultimo - Primeiro + 1))]));
+end;
+
+// Um único caminho para todos: o navegador não deixa frestas entre blocos encostados.
+procedure TPintorSVG.Blocos(const ABlocos: TArray<TBloco>; ACor: TCor);
+var
+  Caminho: TStringBuilder;
+  Bloco: TBloco;
+  Esquerda: string;
+begin
+  Caminho := TStringBuilder.Create;
+  try
+    for Bloco in ABlocos do
+    begin
+      Esquerda := FExportador.Num(Bloco.Esquerda);
+      Caminho.Append('M').Append(Esquerda).Append(' ').Append(FExportador.Num(Bloco.Topo))
+        .Append('H').Append(FExportador.Num(Bloco.Direita))
+        .Append('V').Append(FExportador.Num(Bloco.Base))
+        .Append('H').Append(Esquerda).Append('Z');
+    end;
+    FExportador.Linha(Format('<path fill="%s" d="%s"/>', [CorHTML(ACor), Caminho.ToString]));
+  finally
+    Caminho.Free;
+  end;
 end;
 
 procedure TPintorSVG.Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double);

@@ -9,6 +9,8 @@ uses
   DUnitX.Loggers.Console,
   Remalina.Tipos in '..\src\Remalina.Tipos.pas',
   Remalina.Imagem in '..\src\Remalina.Imagem.pas',
+  Remalina.Codigos in '..\src\Remalina.Codigos.pas',
+  Remalina.QRCode in '..\src\Remalina.QRCode.pas',
   Remalina.Documento in '..\src\Remalina.Documento.pas',
   Remalina.Texto in '..\src\Remalina.Texto.pas',
   Remalina.Desenho in '..\src\Remalina.Desenho.pas',
@@ -26,7 +28,9 @@ uses
   Testes.Preview in 'Testes.Preview.pas',
   Testes.Imagem in 'Testes.Imagem.pas',
   Testes.Faixas in 'Testes.Faixas.pas',
-  Testes.Saidas in 'Testes.Saidas.pas';
+  Testes.Saidas in 'Testes.Saidas.pas',
+  Testes.Codigos in 'Testes.Codigos.pas',
+  Testes.QRCode in 'Testes.QRCode.pas';
 
 var
   Executor: ITestRunner;

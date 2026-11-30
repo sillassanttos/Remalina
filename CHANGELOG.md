@@ -25,6 +25,12 @@
 - Saída em HTML (`ExportarHTML`, `SalvarHTML`): um arquivo, com páginas em SVG nas posições do PDF.
 - Saída em TXT (`ExportarTXT`, `SalvarTXT`), com molduras em caracteres e opções de codificação.
 - Exemplo "Catálogo" com faixas, imagem e parágrafos. Todos os exemplos passam a ser gerados em PDF, HTML e TXT.
+- Códigos de barras EAN-13, EAN-8, Code 128 (conjuntos A, B e C), ITF e Code 39 (`Rel.CodigoDeBarras`, unit
+  `Remalina.Codigos`), com o dígito verificador do EAN e a função `DigitoVerificadorGS1`.
+- QR Code de gerador próprio (`Rel.QRCode`, unit `Remalina.QRCode`), versões 1 a 40 e quatro níveis de correção.
+- Códigos no PDF, no HTML e na pré-visualização; no TXT, o texto legível. Aviso quando o módulo fica pequeno demais.
+- Método `TPintor.Blocos`, que as saídas podem sobrescrever para pintar muitos retângulos de uma vez.
+- Exemplo "Códigos de barras e QR Code".
 
 ### Mudou
 

@@ -4,6 +4,8 @@ uses
   Vcl.Forms,
   Remalina.Tipos in '..\src\Remalina.Tipos.pas',
   Remalina.Imagem in '..\src\Remalina.Imagem.pas',
+  Remalina.Codigos in '..\src\Remalina.Codigos.pas',
+  Remalina.QRCode in '..\src\Remalina.QRCode.pas',
   Remalina.Documento in '..\src\Remalina.Documento.pas',
   Remalina.Texto in '..\src\Remalina.Texto.pas',
   Remalina.Desenho in '..\src\Remalina.Desenho.pas',
@@ -18,6 +20,7 @@ uses
   Remalina.Preview in '..\src\Remalina.Preview.pas',
   Exemplos.Marca in 'Exemplos.Marca.pas',
   Exemplos.Catalogo in 'Exemplos.Catalogo.pas',
+  Exemplos.Codigos in 'Exemplos.Codigos.pas',
   Exemplos.Relatorios in 'Exemplos.Relatorios.pas',
   Exemplos.Janela in 'Exemplos.Janela.pas';
 

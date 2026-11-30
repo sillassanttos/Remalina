@@ -53,6 +53,8 @@ Combinações comuns:
 | `Preencher(Linha1, Coluna1, Linha2, Coluna2, Cor)` | Fundo, sempre atrás do resto |
 | `Imagem(Linha1, Coluna1, Linha2, Coluna2, Arquivo, Ajuste)` | PNG ou JPEG [dentro das células](#imagens) |
 | `Paragrafo(Linha, ColunaInicial, ColunaFinal, Texto, ...)` | Texto com [quebra por palavra](#quebra-de-texto) |
+| `CodigoDeBarras(Linha1, Coluna1, Linha2, Coluna2, Simbologia, Dados, MostrarTexto, Cor)` | [Código de barras](#códigos-de-barras-e-qr-code) |
+| `QRCode(Linha1, Coluna1, Linha2, Coluna2, Dados, Nivel, Cor)` | [QR Code](#códigos-de-barras-e-qr-code) |
 
 Linhas e caixas passam pelo **centro** das células, então um texto na coluna seguinte não encosta nelas. O fundo cobre
 as células inteiras.
@@ -102,6 +104,66 @@ Altura := Length(Rel.QuebrarParagrafo(5, 60, Observacao, [esItalico]));
 
 Quebras de linha do texto são mantidas; espaços repetidos e os do começo das linhas são descartados. Os estilos contam:
 um texto condensado tem mais caracteres por linha, e um expandido, menos.
+
+## Códigos de barras e QR Code
+
+```pascal
+// Linhas 7 a 12 e colunas 1 a 32, com o texto legível na última linha.
+Rel.CodigoDeBarras(7, 1, 12, 32, sbEAN13, '200000012345');
+// Sem o texto legível, em azul.
+Rel.CodigoDeBarras(14, 1, 17, 80, sbCode128, 'REMALINA 2026/000123', False, corAzul);
+// QR Code no maior quadrado que couber na área, nível M.
+Rel.QRCode(20, 1, 32, 26, 'REMALINA PEDIDO 000123');
+```
+
+| Simbologia | Dados aceitos | Observações |
+|---|---|---|
+| `sbEAN13` | 12 dígitos, ou 13 com o verificador | O verificador é calculado ou conferido |
+| `sbEAN8` | 7 dígitos, ou 8 com o verificador | Idem |
+| `sbITF` | quantidade par de dígitos | Nenhum verificador é acrescentado; no ITF-14, use `DigitoVerificadorGS1` |
+| `sbCode39` | `A` a `Z` maiúsculas, dígitos, espaço e `- . $ / + %` | Sem dígito verificador |
+| `sbCode128` | ASCII de 0 a 127 (sem acentos) | Alterna sozinho os conjuntos A, B e C com o menor número de símbolos; maiúsculas e dígitos usam A e C |
+
+O Code 128 não envia FNC1, então o GS1-128 ainda não é atendido.
+
+Os dados são conferidos na hora da chamada. Dado que não serve gera `ERemalina`; nada é alterado em silêncio.
+
+### Área e tamanho
+
+- A área **inclui as margens em branco** que o leitor exige (EAN-13: 11 módulos à esquerda e 7 à direita; EAN-8: 7 de
+  cada lado; os demais códigos de barras: 10 de cada lado; QR Code: 4 em toda a volta). Um *módulo* é a barra mais fina,
+  ou o quadradinho do QR Code.
+- A largura da área define a largura do módulo: o código de barras ocupa toda a largura. O QR Code é quadrado, usa o
+  menor lado da área e fica centralizado.
+- Com texto legível (padrão), ele ocupa a última linha da área, centralizado, e as barras ficam acima; a área precisa
+  de pelo menos duas linhas. Um texto mais largo que o código é condensado. No EAN, o texto não é repartido entre as
+  barras como nas embalagens.
+- Módulo menor que **0,25 mm** (barras) ou **0,33 mm** (QR Code) no papel é anotado em `Rel.Avisos`. A redução em A4 e
+  carta entra na conta.
+- A biblioteca não pinta o fundo: deixe a área em branco e use uma cor escura.
+
+### QR Code
+
+- Níveis de correção de erros `qrL`, `qrM` (padrão), `qrQ` e `qrH`. Quanto maior o nível, mais resistente e maior o
+  símbolo.
+- A versão (tamanho) é a menor que comporta os dados, de 1 a 40.
+- Os dados vão em um só segmento: numérico, alfanumérico (maiúsculas, dígitos, espaço e `$ % * + - . / :`) ou bytes em
+  UTF-8. Quando há acentos, o símbolo declara o UTF-8.
+- Máximo no nível L: 7.089 dígitos, 4.296 caracteres alfanuméricos ou 2.953 bytes. Na prática, símbolos grandes pedem
+  áreas grandes.
+
+### Em cada saída
+
+| Saída | Resultado |
+|---|---|
+| PDF, HTML e pré-visualização | Barras e módulos desenhados como retângulos, nas mesmas posições |
+| TXT | Só o texto legível do código de barras, centralizado nas colunas dele, na última linha da área. O QR Code e o código sem texto não aparecem e são anotados em `TExportadorTXT.Avisos` |
+
+Para ler um código **na tela**, use a pré-visualização em 150% ou mais: com menos zoom as barras finas ficam
+com poucos pixels e a leitura pode falhar.
+
+As units `Remalina.Codigos` (`CodificarBarras`, `DigitoVerificadorGS1`) e `Remalina.QRCode` (`GerarQRCode`) também podem
+ser usadas sozinhas, para desenhar os códigos por outro meio.
 
 ## Faixas, grupos e totais
 
@@ -251,7 +313,8 @@ end;
 | `Codificacao` | `ctUTF8`, `ctWindows1252` (nela a moldura gráfica vira simples) | `ctUTF8` |
 | `SepararPaginas` | caractere de nova página (*form feed*) entre as páginas; desligado, cada página tem todas as linhas | ligado |
 
-Negrito, cores, fundos e imagens não aparecem. Os textos mantêm o alinhamento nas colunas. Um texto condensado ocupa
+Negrito, cores, fundos e imagens não aparecem; dos [códigos](#códigos-de-barras-e-qr-code), só o texto
+legível. Os textos mantêm o alinhamento nas colunas. Um texto condensado ocupa
 mais colunas no TXT que no PDF: se encostar no seguinte, o seguinte vai para a direita e o caso é anotado em
 `Exportador.Avisos`. Nenhum texto é cortado, então uma linha pode passar da largura da grade.
 
@@ -333,6 +396,8 @@ são esperadas:
 | Número passa da borda | Erro: um valor nunca é cortado |
 | Parágrafo passa do fim da página ou do máximo de linhas | É cortado e registrado em `Rel.Avisos` |
 | Faixa maior que o espaço de uma página | Erro |
+| Dados que a simbologia não aceita, ou grandes demais para um QR Code | Erro |
+| Código com módulo pequeno demais para uma leitura segura | É desenhado e registrado em `Rel.Avisos` |
 
 Textos com `{pagina}` ou `{paginas}` não são conferidos, porque o tamanho final só é conhecido na saída. Reserve espaço
 para eles.
@@ -350,6 +415,8 @@ em UTF-8 mantém os caracteres originais.
 | `Remalina.Tipos`, `Remalina.Documento`, `Remalina.Relatorio` | Tipos, documento e API `TRemalina` | RTL |
 | `Remalina.Imagem` | Leitura de PNG e JPEG | RTL |
 | `Remalina.Texto` | Quebra por palavra | RTL |
+| `Remalina.Codigos` | Códigos de barras e dígitos verificadores | RTL |
+| `Remalina.QRCode` | Gerador de QR Code | RTL |
 | `Remalina.Faixas` | Faixas, grupos e totais | RTL |
 | `Remalina.Desenho` | Regras de desenho comuns às saídas gráficas | RTL |
 | `Remalina.Saida.PDF`, `Remalina.Saida.HTML`, `Remalina.Saida.TXT` | Saídas em arquivo | RTL |

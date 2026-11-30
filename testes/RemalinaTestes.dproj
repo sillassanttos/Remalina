@@ -49,6 +49,8 @@
         </DelphiCompile>
         <DCCReference Include="..\src\Remalina.Tipos.pas"/>
         <DCCReference Include="..\src\Remalina.Imagem.pas"/>
+        <DCCReference Include="..\src\Remalina.Codigos.pas"/>
+        <DCCReference Include="..\src\Remalina.QRCode.pas"/>
         <DCCReference Include="..\src\Remalina.Documento.pas"/>
         <DCCReference Include="..\src\Remalina.Texto.pas"/>
         <DCCReference Include="..\src\Remalina.Desenho.pas"/>
@@ -67,6 +69,8 @@
         <DCCReference Include="Testes.Imagem.pas"/>
         <DCCReference Include="Testes.Faixas.pas"/>
         <DCCReference Include="Testes.Saidas.pas"/>
+        <DCCReference Include="Testes.Codigos.pas"/>
+        <DCCReference Include="Testes.QRCode.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>
