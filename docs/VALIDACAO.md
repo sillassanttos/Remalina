@@ -20,6 +20,9 @@ encerra com erro. Para validar, o código de saída precisa ser **0**; o código
 | `testes/Testes.PDF.pas` | Estrutura do arquivo, referências internas, acentos, compressão e saída determinística |
 | `testes/Testes.Desenho.pas` | Regras comuns de desenho e o desenho em pixels, em um bitmap na memória |
 | `testes/Testes.Preview.pas` | Navegação, zoom, ajustes, rolagem e nome do arquivo sugerido |
+| `testes/Testes.Imagem.pas` | Leitura de PNG (todos os filtros, paleta, cinza, transparência, entrelaçado) e JPEG; imagens no PDF, no HTML e na tela |
+| `testes/Testes.Faixas.pas` | Quebra de página, grupos em cinco níveis, repetição de cabeçalhos, totais e sumário |
+| `testes/Testes.Saidas.pas` | Quebra por palavra, parágrafo, saídas TXT e HTML e ausência de memória acumulada |
 
 Toda correção de defeito começa por um teste que falha.
 
@@ -31,7 +34,14 @@ Abra os PDFs de `exemplos\saida\` em pelo menos um leitor de PDF e no navegador,
 - [ ] `pedido.pdf`: caixas fechadas, colunas alinhadas aos títulos, nada encostando nas linhas
 - [ ] `cupom.pdf`: altura ajustada aos itens, texto centralizado
 - [ ] `estilos.pdf`: cinco densidades, estilos, três alinhamentos e traços duplos
+- [ ] `catalogo.pdf`: três páginas, logotipo, descrições quebradas por palavra, cabeçalhos "(continuação)", totais por
+  subcategoria e categoria e resumo no fim
 - [ ] Acentos corretos em todos
+
+Nos arquivos `.html` e `.txt` da mesma pasta:
+
+- [ ] HTML em dois navegadores igual ao PDF; na impressão (ou "salvar como PDF"), uma folha por página do relatório
+- [ ] TXT com colunas e molduras alinhadas e acentos corretos
 
 Na pré-visualização (`PreVisualizacaoRemalina.exe`), comparando cada relatório com o PDF dele:
 
@@ -46,7 +56,6 @@ Na pré-visualização (`PreVisualizacaoRemalina.exe`), comparando cada relatór
 
 | Etapa | Conferência |
 |---|---|
-| HTML | Abrir em dois navegadores e imprimir em PDF pelo navegador |
 | Códigos de barras e QR | Ler com celular ou leitor físico, na tela e no papel |
 | Térmica | Imprimir o cupom e conferir largura, corte e acentos |
 | Matricial | Comparar os bytes com arquivos de referência; no papel, quando houver o aparelho |
@@ -69,7 +78,25 @@ operada por mensagens do Windows, sem mouse e teclado reais.
 reais, inclusive arrastar a barra de rolagem; uso em programa de console; janela aberta sem ser modal; formulários com
 milhares de linhas; Delphi mais novo que o 10.2; comparação com outros leitores de PDF.
 
-## 5. Antes de publicar uma versão
+## 5. Situação das saídas, imagens e faixas (etapa 3)
+
+Conferido em 29/11/2026, no Delphi 10.2.
+
+- `compilar.cmd` em Debug e Release, Win32 e Win64: 160 testes aprovados, sem avisos do compilador.
+- Os PDFs dos quatro exemplos anteriores continuam idênticos aos da etapa 2.
+- Os cinco exemplos em HTML foram impressos em PDF pelo Edge, sem janela, e comparados com o PDF da biblioteca pelo
+  leitor do Windows (150% do tamanho em pontos): mesma quantidade de páginas e todo traço de um lado com correspondente
+  no outro a no máximo 1 pixel. O catálogo também foi impresso pelo Chrome, onde só a quantidade de páginas foi
+  conferida. Edge e Chrome usam o mesmo motor.
+- O HTML do catálogo foi visto na tela por captura do Edge.
+- As três páginas do catálogo na pré-visualização, em "Página inteira" (85%), conferem com o PDF a no máximo 1 pixel.
+- Os arquivos TXT dos exemplos `pedido`, `estilos` e o começo do `catalogo` foram lidos e conferidos visualmente.
+
+**Não verificado:** HTML em Firefox e Safari; impressão em papel; TXT em impressora ou em programas antigos; imagens
+fotográficas grandes, JPEG progressivo e PNG gerados por outros programas além dos usados nos testes (VCL e GDI+);
+pré-visualização de imagens em DLL.
+
+## 6. Antes de publicar uma versão
 
 - [ ] `compilar.cmd` sem erros nem avisos novos, em Debug e Release
 - [ ] Conferência visual feita

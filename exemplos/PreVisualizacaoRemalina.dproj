@@ -47,13 +47,21 @@
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
         <DCCReference Include="..\src\Remalina.Tipos.pas"/>
+        <DCCReference Include="..\src\Remalina.Imagem.pas"/>
         <DCCReference Include="..\src\Remalina.Documento.pas"/>
+        <DCCReference Include="..\src\Remalina.Texto.pas"/>
         <DCCReference Include="..\src\Remalina.Desenho.pas"/>
+        <DCCReference Include="..\src\Remalina.Saida.Arquivo.pas"/>
         <DCCReference Include="..\src\Remalina.Relatorio.pas"/>
+        <DCCReference Include="..\src\Remalina.Faixas.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.PDF.pas"/>
+        <DCCReference Include="..\src\Remalina.Saida.HTML.pas"/>
+        <DCCReference Include="..\src\Remalina.Saida.TXT.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.GDI.pas"/>
         <DCCReference Include="..\src\Remalina.Preview.Calculos.pas"/>
         <DCCReference Include="..\src\Remalina.Preview.pas"/>
+        <DCCReference Include="Exemplos.Marca.pas"/>
+        <DCCReference Include="Exemplos.Catalogo.pas"/>
         <DCCReference Include="Exemplos.Relatorios.pas"/>
         <DCCReference Include="Exemplos.Janela.pas"/>
         <BuildConfiguration Include="Base">

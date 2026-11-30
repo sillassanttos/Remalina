@@ -5,8 +5,9 @@ unit Remalina.Saida.GDI;
 interface
 
 uses
-  Winapi.Windows, System.SysUtils, System.Types, System.Math,
-  Remalina.Tipos, Remalina.Documento, Remalina.Desenho;
+  Winapi.Windows, Winapi.ActiveX, Winapi.GDIPAPI, Winapi.GDIPOBJ,
+  System.SysUtils, System.Classes, System.Types, System.Math,
+  Remalina.Tipos, Remalina.Documento, Remalina.Desenho, Remalina.Imagem;
 
 /// Pinta o papel em branco e o conteúdo da página, com o canto superior esquerdo em
 /// (AEsquerda, ATopo). Nada é desenhado fora da página. AIndice começa em 0.
@@ -43,6 +44,7 @@ type
     procedure Segmento(AX1, AY1, AX2, AY2: Double); override;
     procedure Contorno(AX, AY, ALargura, AAltura: Double); override;
     procedure Escrever(const ATexto: TTextoDesenhado); override;
+    procedure Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double); override;
     function MenorAfastamento: Double; override;
   end;
 
@@ -231,6 +233,45 @@ begin
     end;
   finally
     DeleteObject(Alca);
+  end;
+end;
+
+// As imagens são desenhadas pelo GDI+, que trata a transparência e reduz com boa qualidade.
+procedure TPintorGDI.Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double);
+var
+  Graficos: TGPGraphics;
+  Figura: TGPBitmap;
+  Atributos: TGPImageAttributes;
+  Fluxo: IStream;
+begin
+  Figura := nil;
+  Graficos := nil;
+  Atributos := nil;
+  try
+    if AImagem.Formato = fiPNG then
+      // Os pixels já decodificados são usados direto, sem cópia.
+      Figura := TGPBitmap.Create(AImagem.Largura, AImagem.Altura, 4 * AImagem.Largura,
+        PixelFormat32bppARGB, PByte(@AImagem.Pixels[0]))
+    else
+    begin
+      Fluxo := TStreamAdapter.Create(TBytesStream.Create(AImagem.Dados), soOwned);
+      Figura := TGPBitmap.Create(Fluxo);
+    end;
+
+    Graficos := TGPGraphics.Create(FDC);
+    Graficos.SetInterpolationMode(InterpolationModeHighQualityBicubic);
+    Graficos.SetPixelOffsetMode(PixelOffsetModeHalf);
+    // Sem isto, a suavização clareia as bordas da imagem.
+    Atributos := TGPImageAttributes.Create;
+    Atributos.SetWrapMode(WrapModeTileFlipXY);
+    if Graficos.DrawImage(Figura, MakeRect(Single(PixelX(AX)), Single(PixelY(AY)),
+      Single(ALargura * FEscala), Single(AAltura * FEscala)), 0, 0, AImagem.Largura,
+      AImagem.Altura, UnitPixel, Atributos) <> Ok then
+      raise ERemalina.Create('Não foi possível desenhar a imagem na tela.');
+  finally
+    Atributos.Free;
+    Graficos.Free;
+    Figura.Free;
   end;
 end;
 

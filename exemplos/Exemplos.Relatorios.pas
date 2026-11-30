@@ -7,24 +7,25 @@ uses
   Remalina.Relatorio;
 
 type
-  TExemplo = (exListagem, exPedido, exCupom, exEstilos);
+  TExemplo = (exListagem, exPedido, exCupom, exEstilos, exCatalogo);
 
 const
   NomeDoExemplo: array[TExemplo] of string = ('Listagem de clientes', 'Pedido', 'Cupom',
-    'Estilos');
+    'Estilos', 'Catálogo com grupos e totais');
   ArquivoDoExemplo: array[TExemplo] of string = ('listagem.pdf', 'pedido.pdf', 'cupom.pdf',
-    'estilos.pdf');
+    'estilos.pdf', 'catalogo.pdf');
 
 /// Monta um dos relatórios, já finalizado. Quem chama libera o objeto.
 function MontarExemplo(AExemplo: TExemplo): TRemalina;
-/// Gera os PDFs de exemplo na pasta informada.
+/// Gera os exemplos em PDF, HTML e TXT na pasta informada.
 procedure GerarExemplos(const APasta: string);
 
 implementation
 
 uses
   System.SysUtils, System.IOUtils,
-  Remalina.Tipos;
+  Remalina.Tipos,
+  Exemplos.Catalogo;
 
 type
   /// Listagem com agrupamento, subtotais, faixas alternadas e "Página X de Y".
@@ -273,6 +274,7 @@ begin
       exPedido: MontarPedido(Result);
       exCupom: MontarCupom(Result);
       exEstilos: MontarEstilos(Result);
+      exCatalogo: MontarCatalogo(Result);
     end;
   except
     Result.Free;
@@ -284,12 +286,16 @@ procedure GerarExemplos(const APasta: string);
 var
   Exemplo: TExemplo;
   Rel: TRemalina;
+  Arquivo: string;
 begin
   for Exemplo := Low(TExemplo) to High(TExemplo) do
   begin
     Rel := MontarExemplo(Exemplo);
     try
-      Rel.ExportarPDF(TPath.Combine(APasta, ArquivoDoExemplo[Exemplo]));
+      Arquivo := TPath.Combine(APasta, ArquivoDoExemplo[Exemplo]);
+      Rel.ExportarPDF(Arquivo);
+      Rel.ExportarHTML(ChangeFileExt(Arquivo, '.html'));
+      Rel.ExportarTXT(ChangeFileExt(Arquivo, '.txt'));
     finally
       Rel.Free;
     end;

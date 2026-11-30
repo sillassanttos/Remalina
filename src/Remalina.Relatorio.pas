@@ -5,7 +5,7 @@ interface
 
 uses
   System.SysUtils, System.Classes, System.Math,
-  Remalina.Tipos, Remalina.Documento;
+  Remalina.Tipos, Remalina.Documento, Remalina.Imagem;
 
 type
   TRemalina = class;
@@ -68,8 +68,31 @@ type
       ATraco: TTraco = trSimples; ACor: TCor = corPreto);
     procedure Preencher(ALinha1, AColuna1, ALinha2, AColuna2: Integer; ACor: TCor);
 
+    /// Imagem PNG ou JPEG dentro das células informadas. A mesma imagem usada várias vezes é
+    /// gravada uma vez só nas saídas.
+    procedure Imagem(ALinha1, AColuna1, ALinha2, AColuna2: Integer; const AArquivo: string;
+      AAjuste: TAjusteImagem = aiProporcional); overload;
+    /// Idem, com o conteúdo do arquivo já na memória.
+    procedure Imagem(ALinha1, AColuna1, ALinha2, AColuna2: Integer; const ADados: TBytes;
+      AAjuste: TAjusteImagem = aiProporcional); overload;
+
+    /// Texto com quebra por palavra entre as duas colunas, uma linha da grade para cada linha
+    /// de texto, a partir de ALinha. Devolve quantas linhas foram usadas. O que passar do fim
+    /// da página, ou de AMaximoDeLinhas, é cortado e registrado em Avisos.
+    function Paragrafo(ALinha, AColunaInicial, AColunaFinal: Integer; const ATexto: string;
+      AEstilos: TEstilos = []; ACor: TCor = corPreto;
+      AAlinhamento: TAlinhamento = alinEsquerda; AMaximoDeLinhas: Integer = 0): Integer;
+    /// Como Paragrafo dividiria o texto, sem escrever: serve para reservar o espaço antes.
+    function QuebrarParagrafo(AColunaInicial, AColunaFinal: Integer; const ATexto: string;
+      AEstilos: TEstilos = []): TArray<string>;
+
     procedure ExportarPDF(const AArquivo: string);
     procedure SalvarPDF(ADestino: TStream);
+    procedure ExportarHTML(const AArquivo: string);
+    procedure SalvarHTML(ADestino: TStream);
+    /// Texto simples. Para escolher as opções, use TExportadorTXT (Remalina.Saida.TXT).
+    procedure ExportarTXT(const AArquivo: string);
+    procedure SalvarTXT(ADestino: TStream);
 
     property Documento: TDocumento read FDocumento;
     /// Número da página em montagem; 0 antes de Iniciar.
@@ -84,7 +107,8 @@ type
 implementation
 
 uses
-  Remalina.Saida.PDF;
+  System.IOUtils,
+  Remalina.Texto, Remalina.Saida.PDF, Remalina.Saida.HTML, Remalina.Saida.TXT;
 
 const
   Folga = 0.000001;
@@ -152,7 +176,7 @@ procedure TRemalina.Iniciar;
 begin
   if FEmEvento then
     raise ERemalina.Create('Iniciar não pode ser chamada dentro de um evento de página.');
-  FDocumento.Paginas.Clear;
+  FDocumento.Limpar;
   FAvisos.Clear;
   FFinalizado := False;
   FDocumento.NovaPagina;
@@ -327,6 +351,122 @@ procedure TRemalina.Preencher(ALinha1, AColuna1, ALinha2, AColuna2: Integer; ACo
 begin
   ExigirArea(ALinha1, AColuna1, ALinha2, AColuna2);
   Adicionar(TComandoPreenchimento.Create(ALinha1, AColuna1, ALinha2, AColuna2, ACor));
+end;
+
+procedure TRemalina.Imagem(ALinha1, AColuna1, ALinha2, AColuna2: Integer; const AArquivo: string;
+  AAjuste: TAjusteImagem);
+begin
+  if not FileExists(AArquivo) then
+    raise ERemalina.CreateFmt('Imagem não encontrada: "%s".', [AArquivo]);
+  Imagem(ALinha1, AColuna1, ALinha2, AColuna2, TFile.ReadAllBytes(AArquivo), AAjuste);
+end;
+
+procedure TRemalina.Imagem(ALinha1, AColuna1, ALinha2, AColuna2: Integer; const ADados: TBytes;
+  AAjuste: TAjusteImagem);
+var
+  Comando: TComandoImagem;
+  Figura: TImagem;
+begin
+  ExigirArea(ALinha1, AColuna1, ALinha2, AColuna2);
+  Figura := FDocumento.RegistrarImagem(ADados);
+  Comando := TComandoImagem.Create(ALinha1, AColuna1, ALinha2, AColuna2, corPreto);
+  Comando.Imagem := Figura;
+  Comando.Ajuste := AAjuste;
+  Adicionar(Comando);
+end;
+
+function TRemalina.QuebrarParagrafo(AColunaInicial, AColunaFinal: Integer; const ATexto: string;
+  AEstilos: TEstilos): TArray<string>;
+var
+  Cabem: Integer;
+begin
+  if (AColunaInicial < 1) or (AColunaFinal > FDocumento.Configuracao.Colunas) or
+    (AColunaFinal < AColunaInicial) then
+    raise ERemalina.CreateFmt('Colunas %d a %d inválidas para o parágrafo (página de 1 a %d).',
+      [AColunaInicial, AColunaFinal, FDocumento.Configuracao.Colunas]);
+  // Um texto condensado põe mais caracteres no mesmo intervalo; um expandido, menos.
+  Cabem := Floor((AColunaFinal - AColunaInicial + 1 + Folga) /
+    LarguraEmColunas(' ', AEstilos, FDocumento.Configuracao));
+  Result := QuebrarPorPalavra(ATexto, Cabem);
+end;
+
+function TRemalina.Paragrafo(ALinha, AColunaInicial, AColunaFinal: Integer; const ATexto: string;
+  AEstilos: TEstilos; ACor: TCor; AAlinhamento: TAlinhamento; AMaximoDeLinhas: Integer): Integer;
+var
+  Linhas: TArray<string>;
+  I: Integer;
+  Ancora: Double;
+begin
+  ExigirArea(ALinha, AColunaInicial, ALinha, AColunaFinal);
+  Linhas := QuebrarParagrafo(AColunaInicial, AColunaFinal, ATexto, AEstilos);
+
+  Result := Min(Length(Linhas), FDocumento.Configuracao.Linhas - ALinha + 1);
+  if AMaximoDeLinhas > 0 then
+    Result := Min(Result, AMaximoDeLinhas);
+  if Result < Length(Linhas) then
+    FAvisos.Add(Format('Página %d, linha %d: parágrafo cortado em %d de %d linhas: %s',
+      [PaginaAtual, ALinha, Result, Length(Linhas), ATexto]));
+
+  case AAlinhamento of
+    alinDireita: Ancora := AColunaFinal;
+    alinCentro: Ancora := (AColunaInicial + AColunaFinal + 1) / 2;
+  else
+    Ancora := AColunaInicial;
+  end;
+  for I := 0 to Result - 1 do
+    AdicionarTexto(ALinha + I, Ancora, AAlinhamento, Linhas[I], AEstilos, ACor, True);
+end;
+
+procedure TRemalina.SalvarHTML(ADestino: TStream);
+var
+  Exportador: TExportadorHTML;
+begin
+  Finalizar;
+  Exportador := TExportadorHTML.Create;
+  try
+    Exportador.Salvar(FDocumento, ADestino);
+  finally
+    Exportador.Free;
+  end;
+end;
+
+procedure TRemalina.ExportarHTML(const AArquivo: string);
+var
+  Exportador: TExportadorHTML;
+begin
+  Finalizar;
+  Exportador := TExportadorHTML.Create;
+  try
+    Exportador.SalvarEmArquivo(FDocumento, AArquivo);
+  finally
+    Exportador.Free;
+  end;
+end;
+
+procedure TRemalina.SalvarTXT(ADestino: TStream);
+var
+  Exportador: TExportadorTXT;
+begin
+  Finalizar;
+  Exportador := TExportadorTXT.Create;
+  try
+    Exportador.Salvar(FDocumento, ADestino);
+  finally
+    Exportador.Free;
+  end;
+end;
+
+procedure TRemalina.ExportarTXT(const AArquivo: string);
+var
+  Exportador: TExportadorTXT;
+begin
+  Finalizar;
+  Exportador := TExportadorTXT.Create;
+  try
+    Exportador.SalvarEmArquivo(FDocumento, AArquivo);
+  finally
+    Exportador.Free;
+  end;
 end;
 
 procedure TRemalina.SalvarPDF(ADestino: TStream);

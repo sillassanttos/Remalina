@@ -8,16 +8,25 @@ uses
   DUnitX.TestFramework,
   DUnitX.Loggers.Console,
   Remalina.Tipos in '..\src\Remalina.Tipos.pas',
+  Remalina.Imagem in '..\src\Remalina.Imagem.pas',
   Remalina.Documento in '..\src\Remalina.Documento.pas',
+  Remalina.Texto in '..\src\Remalina.Texto.pas',
   Remalina.Desenho in '..\src\Remalina.Desenho.pas',
+  Remalina.Saida.Arquivo in '..\src\Remalina.Saida.Arquivo.pas',
+  Remalina.Relatorio in '..\src\Remalina.Relatorio.pas',
+  Remalina.Faixas in '..\src\Remalina.Faixas.pas',
+  Remalina.Saida.PDF in '..\src\Remalina.Saida.PDF.pas',
+  Remalina.Saida.HTML in '..\src\Remalina.Saida.HTML.pas',
+  Remalina.Saida.TXT in '..\src\Remalina.Saida.TXT.pas',
   Remalina.Saida.GDI in '..\src\Remalina.Saida.GDI.pas',
   Remalina.Preview.Calculos in '..\src\Remalina.Preview.Calculos.pas',
-  Remalina.Relatorio in '..\src\Remalina.Relatorio.pas',
-  Remalina.Saida.PDF in '..\src\Remalina.Saida.PDF.pas',
   Testes.Relatorio in 'Testes.Relatorio.pas',
   Testes.PDF in 'Testes.PDF.pas',
   Testes.Desenho in 'Testes.Desenho.pas',
-  Testes.Preview in 'Testes.Preview.pas';
+  Testes.Preview in 'Testes.Preview.pas',
+  Testes.Imagem in 'Testes.Imagem.pas',
+  Testes.Faixas in 'Testes.Faixas.pas',
+  Testes.Saidas in 'Testes.Saidas.pas';
 
 var
   Executor: ITestRunner;

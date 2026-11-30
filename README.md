@@ -1,11 +1,11 @@
 # Remalina
 
-Relatórios em estilo matricial para Delphi: você monta a página por **linha e coluna**, no código, vê na tela e gera o
-PDF. Sem componentes para instalar na IDE, sem bibliotecas externas.
+Relatórios em estilo matricial para Delphi: você monta a página por **linha e coluna**, no código, vê na tela e gera
+PDF, HTML ou TXT. Sem componentes para instalar na IDE, sem bibliotecas externas.
 
 *English: Remalina is a small, dependency-free Delphi library to build dot-matrix style reports (row/column layout),
-preview them on screen (VCL) and export them to PDF. Code, API and documentation are in Brazilian Portuguese. Early
-development.*
+preview them on screen (VCL) and export them to PDF, HTML or plain text. Code, API and documentation are in Brazilian
+Portuguese. Early development.*
 
 > **Em desenvolvimento.** A API ainda pode mudar antes da versão 1.0.
 
@@ -17,15 +17,17 @@ development.*
 - Negrito, itálico, sublinhado, expandido e cores
 - Texto à esquerda, centralizado e à direita; valores no formato brasileiro
 - Linhas e caixas simples ou duplas, fundos coloridos
-- Cabeçalho e rodapé por eventos de página, com "Página X de Y"
+- Imagens PNG (com transparência) e JPEG
+- Texto com quebra por palavra
+- Faixas com quebra de página automática, grupos em vários níveis, totais, cabeçalho, rodapé e sumário
+- Cabeçalho e rodapé também por eventos de página, com "Página X de Y"
 - Papel A4, carta ou do tamanho da grade (formulário contínuo, bobina, etiqueta)
-- Exportação para PDF
+- Exportação para PDF, HTML (um arquivo, pronto para imprimir) e TXT
 - Pré-visualização na tela, com zoom, navegação entre páginas e botão para salvar em PDF (VCL)
 
 ## O que está no [roteiro](docs/ROTEIRO.md)
 
-HTML, TXT, imagens, códigos de barras, QR Code, impressão em matricial e térmica e, por último, DANFE de NFC-e e
-NF-e.
+Códigos de barras, QR Code, impressão em matricial e térmica e, mais adiante, DANFE de NFC-e e NF-e.
 
 ## Começando
 
@@ -37,7 +39,7 @@ cd Remalina
 .\compilar.cmd
 ```
 
-O script gera os PDFs de exemplo em `exemplos\saida\`, compila o exemplo com janela e roda os testes. Para ver a
+O script gera os exemplos em PDF, HTML e TXT em `exemplos\saida\`, compila o exemplo com janela e roda os testes. Para ver a
 pré-visualização, abra o exemplo:
 
 ```powershell
@@ -70,6 +72,8 @@ begin
     Rel.Texto(6, 3, 'Total');
     Rel.Valor(6, 78, 1234.56);
     Rel.ExportarPDF('relatorio.pdf');
+    Rel.ExportarHTML('relatorio.html');
+    Rel.ExportarTXT('relatorio.txt');
   finally
     Rel.Free;
   end;
@@ -82,10 +86,11 @@ Para mostrar o relatório na tela em um programa VCL, acrescente `Remalina.Previ
 PreVisualizar(Rel);
 ```
 
-Nada é impresso. Quem só gera PDF não precisa dessa unit, e o programa não passa a depender da VCL.
+Nada é impresso. Quem só gera arquivos não precisa dessa unit, e o programa não passa a depender da VCL.
 
 Veja o [guia de uso](docs/GUIA.md) e os relatórios completos em
-[`exemplos/Exemplos.Relatorios.pas`](exemplos/Exemplos.Relatorios.pas).
+[`exemplos/Exemplos.Relatorios.pas`](exemplos/Exemplos.Relatorios.pas) e, com faixas, em
+[`exemplos/Exemplos.Catalogo.pas`](exemplos/Exemplos.Catalogo.pas).
 
 ## Documentação
 

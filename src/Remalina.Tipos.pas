@@ -31,6 +31,9 @@ type
 
   TOrientacao = (orRetrato, orPaisagem);
 
+  /// Como uma imagem ocupa a área dela: mantendo a proporção, centralizada, ou esticada.
+  TAjusteImagem = (aiProporcional, aiEsticar);
+
   /// Cor no formato $RRGGBB.
   TCor = type Cardinal;
 

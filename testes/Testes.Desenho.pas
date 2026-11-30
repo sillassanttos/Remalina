@@ -8,7 +8,7 @@ uses
   Vcl.Graphics,
   DUnitX.TestFramework,
   Remalina.Tipos, Remalina.Documento, Remalina.Desenho, Remalina.Relatorio,
-  Remalina.Saida.GDI;
+  Remalina.Saida.GDI, Remalina.Imagem;
 
 type
   [TestFixture]
@@ -79,6 +79,7 @@ type
     procedure Segmento(AX1, AY1, AX2, AY2: Double); override;
     procedure Contorno(AX, AY, ALargura, AAltura: Double); override;
     procedure Escrever(const ATexto: TTextoDesenhado); override;
+    procedure Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double); override;
   end;
 
 constructor TPintorRegistro.Create(ALinhas: TStringList);
@@ -125,6 +126,11 @@ procedure TPintorRegistro.Escrever(const ATexto: TTextoDesenhado);
 begin
   FLinhas.Add(Format('texto "%s" %s %s %s %s', [ATexto.Texto, N(ATexto.X), N(ATexto.LinhaBase),
     N(ATexto.Tamanho), N(ATexto.Avanco)]));
+end;
+
+procedure TPintorRegistro.Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double);
+begin
+  FLinhas.Add(Format('imagem %s %s %s %s', [N(AX), N(AY), N(ALargura), N(AAltura)]));
 end;
 
 { TTestesDesenho }

@@ -1,12 +1,13 @@
 ﻿/// Modelo neutro do relatório: páginas e comandos de desenho.
-/// Não depende de VCL. Todas as saídas (PDF, tela e, no futuro, HTML e impressora) leem este modelo.
+/// Não depende de VCL. Todas as saídas (PDF, tela, HTML, TXT e, no futuro, impressora) leem este
+/// modelo.
 unit Remalina.Documento;
 
 interface
 
 uses
   System.SysUtils, System.Math, System.Generics.Collections,
-  Remalina.Tipos;
+  Remalina.Tipos, Remalina.Imagem;
 
 const
   /// Trocada pelo número da página na hora de gerar a saída.
@@ -57,6 +58,14 @@ type
   /// Fundo colorido sobre as células inteiras. É desenhado antes dos demais comandos.
   TComandoPreenchimento = class(TComandoArea);
 
+  /// Imagem dentro das células informadas.
+  TComandoImagem = class(TComandoArea)
+  public
+    /// Pertence ao documento.
+    Imagem: TImagem;
+    Ajuste: TAjusteImagem;
+  end;
+
   TPagina = class
   private
     FComandos: TObjectList<TComando>;
@@ -92,15 +101,22 @@ type
   TDocumento = class
   private
     FPaginas: TObjectList<TPagina>;
+    FImagens: TObjectList<TImagem>;
   public
     Titulo: string;
     Configuracao: TConfiguracaoPagina;
     constructor Create;
     destructor Destroy; override;
     function NovaPagina: TPagina;
+    /// Devolve a imagem com este conteúdo, criando-a se ainda não existir. Assim um logotipo
+    /// repetido em todas as páginas é gravado uma vez só.
+    function RegistrarImagem(const ADados: TBytes): TImagem;
+    /// Descarta as páginas e as imagens.
+    procedure Limpar;
     /// Gera erro se não houver o que mostrar ou gravar.
     procedure ExigirPaginas;
     property Paginas: TObjectList<TPagina> read FPaginas;
+    property Imagens: TObjectList<TImagem> read FImagens;
   end;
 
 function CalcularGeometria(const AConfiguracao: TConfiguracaoPagina): TGeometria;
@@ -158,12 +174,14 @@ constructor TDocumento.Create;
 begin
   inherited Create;
   FPaginas := TObjectList<TPagina>.Create(True);
+  FImagens := TObjectList<TImagem>.Create(True);
   Configuracao := TConfiguracaoPagina.Padrao;
 end;
 
 destructor TDocumento.Destroy;
 begin
   FPaginas.Free;
+  FImagens.Free;
   inherited;
 end;
 
@@ -171,6 +189,22 @@ function TDocumento.NovaPagina: TPagina;
 begin
   Result := TPagina.Create;
   FPaginas.Add(Result);
+end;
+
+function TDocumento.RegistrarImagem(const ADados: TBytes): TImagem;
+begin
+  for Result in FImagens do
+    if Result.MesmosDados(ADados) then
+      Exit;
+  Result := TImagem.Create(ADados);
+  FImagens.Add(Result);
+end;
+
+procedure TDocumento.Limpar;
+begin
+  // As páginas apontam para as imagens, então saem primeiro.
+  FPaginas.Clear;
+  FImagens.Clear;
 end;
 
 procedure TDocumento.ExigirPaginas;

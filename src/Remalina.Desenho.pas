@@ -9,7 +9,7 @@ interface
 
 uses
   System.SysUtils, System.Types, System.Math,
-  Remalina.Tipos, Remalina.Documento;
+  Remalina.Tipos, Remalina.Documento, Remalina.Imagem;
 
 const
   /// Espessura das linhas e das molduras.
@@ -46,6 +46,8 @@ type
     procedure Contorno(AX, AY, ALargura, AAltura: Double); virtual; abstract;
     /// O sublinhado não faz parte do texto: chega depois, como um preenchimento.
     procedure Escrever(const ATexto: TTextoDesenhado); virtual; abstract;
+    /// Imagem ocupando exatamente o retângulo informado.
+    procedure Imagem(AImagem: TImagem; AX, AY, ALargura, AAltura: Double); virtual; abstract;
     /// Menor distância, em pontos, de cada linha do traço duplo até o centro para as duas
     /// continuarem separadas nesta saída. Zero quando a saída não tem essa limitação.
     function MenorAfastamento: Double; virtual;
@@ -55,6 +57,10 @@ type
 /// em que foram criados. ANumero começa em 1.
 procedure DesenharPagina(APagina: TPagina; const AConfiguracao: TConfiguracaoPagina;
   const AGeometria: TGeometria; ANumero, ATotal: Integer; APintor: TPintor);
+
+/// Retângulo onde a imagem é desenhada. Na proporção, ela fica centralizada nas células.
+procedure AreaDaImagem(AComando: TComandoImagem; const AGeometria: TGeometria;
+  out AX, AY, ALargura, AAltura: Double);
 
 /// Tamanho da página inteira em pixels, para as saídas desenhadas em pixels.
 function PaginaEmPixels(const AGeometria: TGeometria; APixelsPorPonto: Double): TSize;
@@ -202,6 +208,36 @@ begin
     (AComando.Linha2 - AComando.Linha1 + 1) * AGeometria.AlturaLinha, AComando.Cor);
 end;
 
+procedure AreaDaImagem(AComando: TComandoImagem; const AGeometria: TGeometria;
+  out AX, AY, ALargura, AAltura: Double);
+var
+  Escala, Largura, Altura: Double;
+begin
+  AX := (AComando.Coluna1 - 1) * AGeometria.LarguraColuna;
+  AY := (AComando.Linha1 - 1) * AGeometria.AlturaLinha;
+  ALargura := (AComando.Coluna2 - AComando.Coluna1 + 1) * AGeometria.LarguraColuna;
+  AAltura := (AComando.Linha2 - AComando.Linha1 + 1) * AGeometria.AlturaLinha;
+  if AComando.Ajuste = aiEsticar then
+    Exit;
+
+  Escala := Min(ALargura / AComando.Imagem.Largura, AAltura / AComando.Imagem.Altura);
+  Largura := AComando.Imagem.Largura * Escala;
+  Altura := AComando.Imagem.Altura * Escala;
+  AX := AX + (ALargura - Largura) / 2;
+  AY := AY + (AAltura - Altura) / 2;
+  ALargura := Largura;
+  AAltura := Altura;
+end;
+
+procedure DesenharImagem(AComando: TComandoImagem; const AGeometria: TGeometria;
+  APintor: TPintor);
+var
+  X, Y, Largura, Altura: Double;
+begin
+  AreaDaImagem(AComando, AGeometria, X, Y, Largura, Altura);
+  APintor.Imagem(AComando.Imagem, X, Y, Largura, Altura);
+end;
+
 procedure DesenharPagina(APagina: TPagina; const AConfiguracao: TConfiguracaoPagina;
   const AGeometria: TGeometria; ANumero, ATotal: Integer; APintor: TPintor);
 var
@@ -218,7 +254,9 @@ begin
     else if Comando is TComandoTraco then
       DesenharTraco(TComandoTraco(Comando), AGeometria, APintor)
     else if Comando is TComandoCaixa then
-      DesenharCaixa(TComandoCaixa(Comando), AGeometria, APintor);
+      DesenharCaixa(TComandoCaixa(Comando), AGeometria, APintor)
+    else if Comando is TComandoImagem then
+      DesenharImagem(TComandoImagem(Comando), AGeometria, APintor);
 end;
 
 initialization
