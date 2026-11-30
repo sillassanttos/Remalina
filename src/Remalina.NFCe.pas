@@ -13,7 +13,7 @@ uses
   Remalina.Tipos, Remalina.DFe;
 
 type
-  TTipoDeIdentificacao = (tiNenhum, tiCNPJ, tiCPF, tiEstrangeiro);
+  TTipoDeIdentificacao = Remalina.DFe.TTipoDeIdentificacao;
 
   /// Emitente ou consumidor. Os campos vêm como no XML, sem formatação.
   TParticipanteNFCe = record
@@ -97,6 +97,13 @@ function LerNFCe(const AXML: string): TNFCe; overload;
 function LerNFCe(const ADados: TBytes): TNFCe; overload;
 function LerNFCeDeArquivo(const AArquivo: string): TNFCe;
 
+const
+  // Repetidas aqui para quem usa só esta unit.
+  tiNenhum = Remalina.DFe.tiNenhum;
+  tiCNPJ = Remalina.DFe.tiCNPJ;
+  tiCPF = Remalina.DFe.tiCPF;
+  tiEstrangeiro = Remalina.DFe.tiEstrangeiro;
+
 implementation
 
 const
@@ -134,20 +141,6 @@ begin
   end;
 end;
 
-// Um número que existe precisa ser válido já na leitura.
-function Numero(const ANo: IXMLNode; const ACaminho: string): string;
-begin
-  Result := TextoDFe(ANo, ACaminho);
-  if Result <> '' then
-    ValorDFe(Result);
-end;
-
-function NumeroObrigatorio(const ANo: IXMLNode; const ACaminho: string): string;
-begin
-  Result := CampoDFe(ANo, ACaminho);
-  ValorDFe(Result);
-end;
-
 procedure LerEndereco(const ANo: IXMLNode; var AParticipante: TParticipanteNFCe);
 begin
   AParticipante.Logradouro := TextoDFe(ANo, 'xLgr');
@@ -181,25 +174,6 @@ begin
   AParticipante.Nome := TextoDFe(ANo, 'xNome');
 end;
 
-function LerChave(const AInformacoes: IXMLNode): string;
-var
-  Id: string;
-  I: Integer;
-  Valida: Boolean;
-begin
-  Id := '';
-  if AInformacoes.HasAttribute('Id') then
-    Id := Trim(AInformacoes.Attributes['Id']);
-  Result := Copy(Id, 4, MaxInt);
-  Valida := Id.StartsWith('NFe') and (Length(Result) = 44);
-  if Valida then
-    for I := 1 to Length(Result) do
-      if not CharInSet(Result[I], ['0'..'9', 'A'..'Z']) then
-        Valida := False;
-  if not Valida then
-    raise ERemalina.Create('A chave de acesso (atributo "Id" de infNFe) está ausente ou inválida.');
-end;
-
 procedure LerItens(const AInformacoes: IXMLNode; var ANota: TNFCe);
 var
   Detalhes: TArray<IXMLNode>;
@@ -218,9 +192,9 @@ begin
     ANota.Itens[I].Codigo := CampoDFe(Produto, 'cProd');
     ANota.Itens[I].Descricao := CampoDFe(Produto, 'xProd');
     ANota.Itens[I].Unidade := CampoDFe(Produto, 'uCom');
-    ANota.Itens[I].Quantidade := NumeroObrigatorio(Produto, 'qCom');
-    ANota.Itens[I].ValorUnitario := NumeroObrigatorio(Produto, 'vUnCom');
-    ANota.Itens[I].ValorTotal := NumeroObrigatorio(Produto, 'vProd');
+    ANota.Itens[I].Quantidade := NumeroObrigatorioDFe(Produto, 'qCom');
+    ANota.Itens[I].ValorUnitario := NumeroObrigatorioDFe(Produto, 'vUnCom');
+    ANota.Itens[I].ValorTotal := NumeroObrigatorioDFe(Produto, 'vProd');
   end;
 end;
 
@@ -232,15 +206,15 @@ begin
   ICMS := ElementoDFe(Total, 'ICMSTot');
   if ICMS = nil then
     raise ERemalina.Create('A NFC-e não tem os totais (total/ICMSTot).');
-  ANota.ValorDosProdutos := NumeroObrigatorio(ICMS, 'vProd');
-  ANota.ValorDaNota := NumeroObrigatorio(ICMS, 'vNF');
-  ANota.Desconto := Numero(ICMS, 'vDesc');
-  ANota.Frete := Numero(ICMS, 'vFrete');
-  ANota.Seguro := Numero(ICMS, 'vSeg');
-  ANota.OutrasDespesas := Numero(ICMS, 'vOutro');
-  ANota.TributosTotais := Numero(ICMS, 'vTotTrib');
-  ANota.ValorDosServicos := Numero(Total, 'ISSQNtot/vServ');
-  ANota.ValorTotalComReforma := Numero(Total, 'vNFTot');
+  ANota.ValorDosProdutos := NumeroObrigatorioDFe(ICMS, 'vProd');
+  ANota.ValorDaNota := NumeroObrigatorioDFe(ICMS, 'vNF');
+  ANota.Desconto := NumeroDFe(ICMS, 'vDesc');
+  ANota.Frete := NumeroDFe(ICMS, 'vFrete');
+  ANota.Seguro := NumeroDFe(ICMS, 'vSeg');
+  ANota.OutrasDespesas := NumeroDFe(ICMS, 'vOutro');
+  ANota.TributosTotais := NumeroDFe(ICMS, 'vTotTrib');
+  ANota.ValorDosServicos := NumeroDFe(Total, 'ISSQNtot/vServ');
+  ANota.ValorTotalComReforma := NumeroDFe(Total, 'vNFTot');
 end;
 
 procedure LerPagamentos(const AInformacoes: IXMLNode; var ANota: TNFCe);
@@ -258,40 +232,20 @@ begin
   begin
     ANota.Pagamentos[I].Codigo := CampoDFe(Detalhes[I], 'tPag');
     ANota.Pagamentos[I].Descricao := TextoDFe(Detalhes[I], 'xPag');
-    ANota.Pagamentos[I].Valor := NumeroObrigatorio(Detalhes[I], 'vPag');
+    ANota.Pagamentos[I].Valor := NumeroObrigatorioDFe(Detalhes[I], 'vPag');
   end;
-  ANota.Troco := Numero(Grupo, 'vTroco');
+  ANota.Troco := NumeroDFe(Grupo, 'vTroco');
 end;
 
 procedure LerProtocolo(const AProtocolo: IXMLNode; var ANota: TNFCe);
 var
-  Informacoes: IXMLNode;
-  Mensagens: TArray<IXMLNode>;
-  Status, Ambiente: string;
-  I: Integer;
+  Protocolo: TProtocoloDFe;
 begin
-  Informacoes := ElementoDFe(AProtocolo, 'infProt');
-  if Informacoes = nil then
-    raise ERemalina.Create('O protocolo não tem o grupo "infProt".');
-  // 100: autorizado o uso. 150: autorizado fora de prazo.
-  Status := CampoDFe(Informacoes, 'cStat');
-  if (Status <> '100') and (Status <> '150') then
-    raise ERemalina.CreateFmt('A NFC-e não está autorizada: situação %s (%s).',
-      [Status, TextoDFe(Informacoes, 'xMotivo')]);
-  if CampoDFe(Informacoes, 'chNFe') <> ANota.Chave then
-    raise ERemalina.Create('O protocolo é de outra chave de acesso.');
-  Ambiente := CampoDFe(Informacoes, 'tpAmb');
-  if (Ambiente = '2') <> ANota.Homologacao then
-    raise ERemalina.Create('O protocolo é de outro ambiente (tpAmb).');
-
+  Protocolo := LerProtocoloDFe(AProtocolo, ANota.Chave, ANota.Homologacao, 'NFC-e');
   ANota.Autorizada := True;
-  ANota.Protocolo := CampoDFe(Informacoes, 'nProt');
-  ANota.Autorizacao := LerDataHoraDFe(CampoDFe(Informacoes, 'dhRecbto'));
-
-  Mensagens := ElementosDFe(Informacoes, 'xMsg');
-  SetLength(ANota.MensagensDaSefaz, Length(Mensagens));
-  for I := 0 to High(Mensagens) do
-    ANota.MensagensDaSefaz[I] := TextoDFe(Mensagens[I], '');
+  ANota.Protocolo := Protocolo.Numero;
+  ANota.Autorizacao := Protocolo.Autorizacao;
+  ANota.MensagensDaSefaz := Protocolo.MensagensDaSefaz;
 end;
 
 function LerNFCe(const AXML: string): TNFCe;
@@ -323,7 +277,7 @@ begin
   Modelo := CampoDFe(Identificacao, 'mod');
   if Modelo <> '65' then
     raise ERemalina.CreateFmt('O documento é do modelo %s, e não uma NFC-e (65).', [Modelo]);
-  Result.Chave := LerChave(Informacoes);
+  Result.Chave := ChaveDeAcessoDFe(Informacoes);
   Result.Numero := CampoDFe(Identificacao, 'nNF');
   Result.Serie := CampoDFe(Identificacao, 'serie');
   Ambiente := CampoDFe(Identificacao, 'tpAmb');

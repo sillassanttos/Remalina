@@ -10,16 +10,20 @@ type
   /// Erro de uso da biblioteca (posição inválida, ordem errada de chamadas etc.).
   ERemalina = class(Exception);
 
-  /// Estilos de um texto. Os estilos "es..cpp" trocam a densidade só daquele texto.
+  /// Estilos de um texto. Os estilos "es..cpp" trocam a densidade só daquele texto. Os
+  /// estilos "es..pt" trocam a altura da letra, em pontos, e valem nas saídas gráficas
+  /// (PDF, HTML, tela e impressora do Windows); o TXT, o ESC/P e o ESC/POS os ignoram.
   TEstilo = (esNegrito, esItalico, esSublinhado, esExpandido,
-    es10cpp, es12cpp, es15cpp, es17cpp, es20cpp);
+    es10cpp, es12cpp, es15cpp, es17cpp, es20cpp,
+    es5pt, es6pt, es7pt, es8pt, es10pt, es12pt);
   TEstilos = set of TEstilo;
 
   /// Densidade horizontal, em caracteres por polegada.
   TDensidade = (cpp10, cpp12, cpp15, cpp17, cpp20);
 
-  /// Densidade vertical, em linhas por polegada.
-  TEntrelinha = (lpp6, lpp8);
+  /// Densidade vertical, em linhas por polegada. lpp12 serve a formulários desenhados, como o
+  /// DANFE, e só vale nas saídas gráficas e no TXT.
+  TEntrelinha = (lpp6, lpp8, lpp12);
 
   TAlinhamento = (alinEsquerda, alinCentro, alinDireita);
 
@@ -72,10 +76,12 @@ end;
 
 function LinhasPorPolegada(AEntrelinha: TEntrelinha): Double;
 begin
-  if AEntrelinha = lpp8 then
-    Result := 8
+  case AEntrelinha of
+    lpp8: Result := 8;
+    lpp12: Result := 12;
   else
     Result := 6;
+  end;
 end;
 
 end.

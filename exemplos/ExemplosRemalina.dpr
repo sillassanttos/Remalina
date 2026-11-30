@@ -17,6 +17,8 @@ uses
   Remalina.DFe in '..\src\Remalina.DFe.pas',
   Remalina.NFCe in '..\src\Remalina.NFCe.pas',
   Remalina.DANFE.NFCe in '..\src\Remalina.DANFE.NFCe.pas',
+  Remalina.NFe in '..\src\Remalina.NFe.pas',
+  Remalina.DANFE.NFe in '..\src\Remalina.DANFE.NFe.pas',
   Remalina.Saida.ESCPOS in '..\src\Remalina.Saida.ESCPOS.pas',
   Remalina.Saida.PDF in '..\src\Remalina.Saida.PDF.pas',
   Remalina.Saida.HTML in '..\src\Remalina.Saida.HTML.pas',
@@ -24,6 +26,7 @@ uses
   Remalina.Saida.Grade in '..\src\Remalina.Saida.Grade.pas',
   Exemplos.Marca in 'Exemplos.Marca.pas',
   Exemplos.NFCe in 'Exemplos.NFCe.pas',
+  Exemplos.NFe in 'Exemplos.NFe.pas',
   Exemplos.Catalogo in 'Exemplos.Catalogo.pas',
   Exemplos.Codigos in 'Exemplos.Codigos.pas',
   Exemplos.Termica in 'Exemplos.Termica.pas',
@@ -43,8 +46,17 @@ begin
         Pasta := ExpandFileName(ParamStr(3))
       else
         Pasta := ExpandFileName('saida');
-      GerarDanfe(ParamStr(2), Pasta);
-      Writeln('DANFE em PDF, HTML e ESC/POS gerado em ', Pasta, '. Nada foi impresso.');
+      if ArquivoDeNFe(ParamStr(2)) then
+      begin
+        GerarDanfeNFe(ParamStr(2), Pasta);
+        Writeln('DANFE da NF-e em PDF e HTML gerado em ', Pasta, '. Nada foi impresso.');
+      end
+      else
+      begin
+        GerarDanfe(ParamStr(2), Pasta);
+        Writeln('DANFE NFC-e em PDF, HTML e ESC/POS gerado em ', Pasta,
+          '. Nada foi impresso.');
+      end;
     end
     else
     begin

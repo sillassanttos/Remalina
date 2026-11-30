@@ -60,6 +60,8 @@
         <DCCReference Include="..\src\Remalina.DFe.pas"/>
         <DCCReference Include="..\src\Remalina.NFCe.pas"/>
         <DCCReference Include="..\src\Remalina.DANFE.NFCe.pas"/>
+        <DCCReference Include="..\src\Remalina.NFe.pas"/>
+        <DCCReference Include="..\src\Remalina.DANFE.NFe.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.PDF.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.HTML.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.TXT.pas"/>
@@ -84,7 +86,9 @@
         <DCCReference Include="Testes.ESCP.pas"/>
         <DCCReference Include="Testes.Impressao.pas"/>
         <DCCReference Include="..\exemplos\Exemplos.NFCe.pas"/>
+        <DCCReference Include="..\exemplos\Exemplos.NFe.pas"/>
         <DCCReference Include="Testes.DANFE.NFCe.pas"/>
+        <DCCReference Include="Testes.DANFE.NFe.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

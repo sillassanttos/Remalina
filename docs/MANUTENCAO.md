@@ -11,6 +11,7 @@ precisa dizer o que quebrou.
 | Etapas 3 e 4 | 0.2.0 e 0.3.0 |
 | Etapa 5 | 0.4.0 |
 | Etapa 6 | 0.5.0 |
+| Etapa 7 | 0.6.0 |
 | API estável | 1.0.0 |
 
 ## Branches e commits
@@ -21,7 +22,7 @@ precisa dizer o que quebrou.
 
 ## Publicar uma versão
 
-1. Cumprir o item 9 de [VALIDACAO.md](VALIDACAO.md).
+1. Cumprir o item 10 de [VALIDACAO.md](VALIDACAO.md).
 2. Mover o trecho "Não publicado" do `CHANGELOG.md` para a nova versão, com a data.
 3. Integrar na `main`, criar a etiqueta `vX.Y.Z` e a *release* no GitHub.
 
@@ -65,5 +66,7 @@ preencher de memória.
 | Manual do DANFE NFC-e e QR Code e notas técnicas da NFC-e | `Remalina.DANFE.NFCe` (cabeçalho da unit) e, se o XML mudar, `Remalina.NFCe` |
 | Tabela de meios de pagamento (aba "Diversos") | `MeiosDePagamento` em `Remalina.DANFE.NFCe` |
 | Campos da reforma tributária no DANFE NFC-e (a NT 2025.002 anuncia para uma versão futura) | `Totais` e `Itens` em `Remalina.DANFE.NFCe` |
+| NT 2026.010, Anexo II do MOC e notas do DANFE da NF-e | `Remalina.DANFE.NFe` (cabeçalho da unit) e, se o XML mudar, `Remalina.NFe` |
+| Campo do regime de apuração do IBS e da CBS e QR Code da NF-e (anunciados pela NT 2026.010) | `Cabecalho` e `DadosAdicionais` em `Remalina.DANFE.NFe` |
 
 Documentos baixados do Portal não entram no repositório.

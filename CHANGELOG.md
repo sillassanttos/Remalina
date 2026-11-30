@@ -54,6 +54,19 @@
   o OmniXML da RTL.
 - Exemplos "DANFE NFC-e" e "DANFE NFC-e em contingência", com XML fictício; `ExemplosRemalina danfe` gera o DANFE de
   um XML e `ImpressaoRemalina imprimir-danfe` o imprime.
+- DANFE da NF-e em A4 retrato, com várias folhas (`TDanfeNFe`, unit `Remalina.DANFE.NFe`), ainda sem conferência
+  com XML de homologação. Leiaute atendido, conforme os documentos vigentes em 30/11/2026:
+  - NT 2026.010, versão 1.00 (DANFE da reforma tributária, produção em 01/12/2026), modelo vertical;
+  - MOC 7.0, Anexo II (DANFE e código de barras), nas regras que a NT não muda;
+  - MOC 7.0, Anexo III (contingência) e Visão Geral (dígito verificador);
+  - NT 2026.004, versão 1.01, e NT Conjunta 2025.001 (CNPJ alfanumérico).
+- Contingências FS e FS-DA (com o código de barras "Dados da NF-e"), EPEC e SVC.
+- Leitura do XML da NF-e 4.00 (`LerNFe`, unit `Remalina.NFe`).
+- Altura da letra por texto (`es5pt`, `es6pt`, `es7pt`, `es8pt`, `es10pt`, `es12pt`) e entrelinha `lpp12`, nas
+  saídas gráficas. Sem elas, nada muda.
+- `DigitoVerificadorDFe` e a leitura do protocolo e da chave de acesso em `Remalina.DFe`.
+- Exemplos "DANFE NF-e" e "DANFE NF-e em contingência"; os comandos `danfe` e `imprimir-danfe` aceitam o XML da
+  NF-e.
 
 ### Mudou
 
@@ -63,3 +76,5 @@
   incluí-la.
 - Em `Remalina.Saida.GDI`, o desenho de imagens passou a usar pixels como unidade, e há uma nova rotina,
   `DesenharPaginaNaImpressora`.
+- `TTipoDeIdentificacao` passou para `Remalina.DFe`; `Remalina.NFCe` continua oferecendo o tipo e os valores.
+- ESC/P e ESC/POS geram erro em relatórios de 12 linhas por polegada.

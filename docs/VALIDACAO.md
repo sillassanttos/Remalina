@@ -29,6 +29,7 @@ não rodaram (veja o README sobre o DUnitX). Os testes não abrem janelas e **n�
 | `testes/Testes.ESCP.pas` | Bytes de referência, densidades, altura da folha, largura e o que fica de fora |
 | `testes/Testes.Impressao.pas` | Configuração, posição na folha, trabalho do modo Windows em um bitmap e erros de envio |
 | `testes/Testes.DANFE.NFCe.pas` | Leitura do XML, formatação, divisões do DANFE, contingência, tamanho do QR Code, larguras e saídas |
+| `testes/Testes.DANFE.NFe.pas` | Alturas de letra e 12 linhas por polegada, leitura da NF-e, quadros, contingências, várias folhas, margens, textos dentro dos quadros e dígito verificador |
 
 Os arquivos de referência ficam em `testes/referencias/*.hex`: bytes escritos à mão a partir da documentação dos
 comandos, com um comentário por comando. Ao mudar um gerador, confira o comando na documentação antes de mudar a
@@ -49,6 +50,8 @@ Abra os PDFs de `exemplos\saida\` em pelo menos um leitor de PDF e no navegador,
 - [ ] `codigos.pdf`: seis códigos de barras e dois QR Codes, todos lidos por um aparelho (veja a seção 6)
 - [ ] `danfe-nfce.pdf` e `danfe-nfce-contingencia.pdf`: divisões na ordem do manual, QR Code centralizado e lido
   (veja a seção 8)
+- [ ] `danfe-nfe.pdf` (uma folha) e `danfe-nfe-contingencia.pdf` (três folhas): quadros na ordem da NT 2026.010,
+  nada cortado ou encostado nas linhas, códigos de barras lidos (veja a seção 9)
 - [ ] Acentos corretos em todos
 
 Nos arquivos `.html` e `.txt` da mesma pasta:
@@ -345,7 +348,110 @@ dele aponta para um endereço `.invalid`, que não existe: basta o celular mostr
 
 As outras formas são `danfe-imagem` e `danfe-windows`.
 
-## 9. Antes de publicar uma versão
+## 9. Situação do DANFE da NF-e (etapa 7)
+
+Implementado em 30/11/2026, no Delphi 10.2, só em A4 retrato. **A etapa não está concluída:** falta conferir com XML
+de homologação e em papel.
+
+**Documentos seguidos** (Portal Nacional da NF-e, lidos em 30/11/2026): NT 2026.010 v1.00; MOC 7.0, Visão Geral e
+Anexos I, II e III; NT 2025.002 v1.53; NT 2026.004 v1.01; NT Conjunta 2025.001. A NT 2026.010 mantinha a produção em
+01/12/2026: o aviso de 13/11/2026, que adiou outras notas, não a cita.
+
+**Conferido, só com XML fictício:**
+
+- `compilar.cmd` em Debug e Release, Win32 e Win64: todos os testes aprovados, sem avisos do compilador.
+- Os arquivos de exemplo anteriores continuam idênticos, byte a byte, aos da etapa 6.
+- XML dos dois exemplos validado contra o esquema da NF-e (pacote PL 010h, fora do repositório), com uma assinatura
+  sem valor acrescentada só para a validação: os únicos apontamentos são os valores fictícios `cUF` 00 e `UF` XX.
+- PDF comparado a olho com o modelo vertical da NT 2026.010. O desenho do Windows (o da pré-visualização e o da
+  impressão) e o HTML, capturado pelo Edge, foram vistos com o mesmo conteúdo.
+- Janela de pré-visualização (Win32, Debug, tela a 96 pontos por polegada), com os dois exemplos: "Página inteira",
+  "Largura", 100% e zoom do mínimo (10%) ao máximo (400%); nas três folhas da contingência, os quatro botões de
+  navegação, o campo de número da folha (também com valores fora do intervalo), Home, End, Page Up, Page Down e a
+  rolagem pela roda; fechamento por Esc. A primeira folha da nota normal em 100% mostra o mesmo conteúdo, nas mesmas
+  posições, que o PDF. "Salvar PDF..." gravou, na nota em contingência, um arquivo idêntico ao do exemplo.
+- A linha de corte do canhoto quase não aparecia na tela: eram hífens cinza em 5 pontos. Passou a ser desenhada com
+  traços cinza, e foi vista na pré-visualização em "Página inteira" e em 100% e no PDF; no TXT sai como `-- -- --`. Dos
+  arquivos de exemplo, só os do DANFE da NF-e mudaram.
+- Códigos lidos pelo ZXing 3.5.4 (usado só nesta conferência, fora do repositório): chave de acesso, "Dados da
+  NF-e" e um QR Code de teste.
+
+| Origem | Códigos lidos |
+|---|---|
+| Desenho do Windows a 203 e a 300 dpi | 10 de 10 |
+| PDF pelo leitor do Windows, 1.700 pixels de largura | 10 de 10 |
+| PDF pelo leitor do Windows, 1.240 pixels de largura | 9 de 10: não leu a chave com letras |
+| Desenho do Windows a 150 dpi | 4 de 10: a chave de acesso não leu |
+| Desenho do Windows a 96 dpi (tela) | 1 de 10 |
+
+As duas últimas linhas são resoluções de tela: não use uma imagem de baixa resolução para ler o código.
+
+**Chave com CNPJ alfanumérico.** O código alterna os conjuntos A e C e fica mais denso. No pior caso testado (doze
+letras), a barra mais fina tem 0,21 mm: acima do mínimo de 0,02 cm do manual, mas abaixo dos 0,25 mm em que a
+biblioteca avisa, e o aviso aparece em `Rel.Avisos`. A NT Conjunta 2025.001 cita largura mínima de 11,5 cm, calculada
+para uma chave toda no conjunto A; aqui o código tem cerca de 8 cm, como o quadro do modelo da NT 2026.010.
+
+**Escolhas em pontos que os documentos não definem ou em que divergem.** Confira se servem:
+
+- Fonte Courier (o Anexo II pede Times New Roman ou Courier New), com campos em 7 pontos e 17 caracteres por
+  polegada, itens em 6 e títulos das colunas em 5.
+- O modelo da NT 2026.010 não tem coluna de código do produto, que o Anexo II exige: código, NCM e classificação
+  tributária saem na coluna da descrição.
+- Os campos facultativos aparecem só quando há dado (fileiras de FCP, DIFAL e monofasia só com valor).
+- A NT não prevê no item o ICMS-ST nem o desconto: o desconto sai na descrição; o ICMS-ST do item não é impresso.
+- Contingência: o aviso vai no alto das informações complementares.
+- A mensagem da SEFAZ no protocolo (`xMsg`) vai para as informações complementares.
+- Contingência FS já autorizada: o código "Dados da NF-e" continua, e o protocolo vai para as informações
+  complementares.
+
+**Não atendido:** paisagem; DANFE Simplificado; logotipo; local de retirada e de entrega (há aviso); `vNFTot`;
+informações de `obsCont`; verso da folha; situação de cancelamento; verificação da assinatura.
+
+**Não verificado:** XML de homologação ou de qualquer emissor real; impressão em papel; leitura por leitor de mão;
+formulário de segurança; exigências de cada estado; na pré-visualização, os atalhos com Ctrl, a roda com Ctrl ou
+Shift e outras escalas de tela; HTML em outros navegadores.
+
+### Roteiro de conferência com XML de homologação
+
+Guarde o XML em `local\nfe\`, que não vai para o repositório. Não use nota de produção.
+
+```powershell
+.\compilar.cmd
+```
+
+Troque `nota.xml` pelo nome do arquivo. Nada é impresso:
+
+```powershell
+.\bin\Win32\Debug\ExemplosRemalina.exe danfe local\nfe\nota.xml local\nfe\saida
+```
+
+Abra `local\nfe\saida\danfe.pdf` e compare com o XML e com o DANFE do sistema que emitiu a nota:
+
+- [ ] Nenhum aviso estranho na tela
+- [ ] Emitente, inscrições, CNPJ, regime tributário, natureza da operação
+- [ ] Chave de acesso, protocolo e data de autorização no horário local
+- [ ] Destinatário, datas e hora de saída
+- [ ] Fatura e duplicatas
+- [ ] Totais dos produtos, ICMS, IPI, IBS, CBS e Imposto Seletivo
+- [ ] Transportador e volumes
+- [ ] Todos os itens, com bases, alíquotas e valores de cada tributo
+- [ ] Informações complementares inteiras, e "SEM VALOR FISCAL"
+- [ ] Em notas longas, a numeração das folhas e nenhum item perdido
+
+Para o papel, veja o nome da impressora com `ImpressaoRemalina.exe listar` (cada envio gasta folha):
+
+```powershell
+.\bin\Win32\Debug\ImpressaoRemalina.exe imprimir-danfe local\nfe\nota.xml windows "NOME"
+```
+
+Sem XML de homologação, `imprimir danfe-nfe "NOME"` imprime o exemplo fictício, o que serve para conferir o papel,
+mas **não conclui a etapa**.
+
+- [ ] Nada cortado nas bordas, em tamanho real
+- [ ] Letras pequenas legíveis e acentos corretos
+- [ ] Código de barras lido na folha impressa
+
+## 10. Antes de publicar uma versão
 
 - [ ] `compilar.cmd` sem erros nem avisos novos, em Debug e Release
 - [ ] Conferência visual feita

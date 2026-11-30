@@ -64,6 +64,9 @@ type
     function MenorAfastamento: Double; virtual;
   end;
 
+/// Altura da letra, em pontos: a do estilo "es..pt" ou, sem ele, a da entrelinha da página.
+function TamanhoDaFonte(AEstilos: TEstilos; AEntrelinha: TEntrelinha): Double;
+
 /// Desenha uma página no pintor: primeiro os fundos, depois os demais comandos na ordem
 /// em que foram criados. ANumero começa em 1.
 procedure DesenharPagina(APagina: TPagina; const AConfiguracao: TConfiguracaoPagina;
@@ -153,12 +156,28 @@ begin
   Result := (ALinha - 0.5) * AGeometria.AlturaLinha;
 end;
 
-function TamanhoDaFonte(const AConfiguracao: TConfiguracaoPagina): Double;
+function TamanhoDaFonte(AEstilos: TEstilos; AEntrelinha: TEntrelinha): Double;
 begin
-  if AConfiguracao.Entrelinha = lpp8 then
-    Result := 8.5
+  // Se vierem várias, vale a menor.
+  if es5pt in AEstilos then
+    Result := 5
+  else if es6pt in AEstilos then
+    Result := 6
+  else if es7pt in AEstilos then
+    Result := 7
+  else if es8pt in AEstilos then
+    Result := 8
+  else if es10pt in AEstilos then
+    Result := 10
+  else if es12pt in AEstilos then
+    Result := 12
   else
-    Result := 11;
+    case AEntrelinha of
+      lpp8: Result := 8.5;
+      lpp12: Result := 6;
+    else
+      Result := 11;
+    end;
 end;
 
 function LinhaDeBase(const AGeometria: TGeometria; ALinha: Integer): Double;
@@ -175,7 +194,7 @@ begin
   if Texto.Texto = '' then
     Exit;
 
-  Texto.Tamanho := TamanhoDaFonte(AConfiguracao);
+  Texto.Tamanho := TamanhoDaFonte(AComando.Estilos, AConfiguracao.Entrelinha);
   // A fonte é esticada ou comprimida para cada caractere ter esta largura.
   Texto.Avanco := LarguraEmColunas(' ', AComando.Estilos, AConfiguracao) *
     AGeometria.LarguraColuna;
@@ -388,7 +407,7 @@ begin
 
   MedirCelulas(AComando, AGeometria, Largura, Altura);
   Texto.Texto := AComando.Codigo.Texto;
-  Texto.Tamanho := TamanhoDaFonte(AConfiguracao);
+  Texto.Tamanho := TamanhoDaFonte([], AConfiguracao.Entrelinha);
   // Um texto mais largo que o código é condensado para caber embaixo dele.
   Texto.Avanco := Min(AGeometria.LarguraColuna, Largura / Length(Texto.Texto));
   Texto.X := (AComando.Coluna1 - 1) * AGeometria.LarguraColuna +

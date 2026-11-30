@@ -20,6 +20,8 @@ uses
   Remalina.DFe in '..\src\Remalina.DFe.pas',
   Remalina.NFCe in '..\src\Remalina.NFCe.pas',
   Remalina.DANFE.NFCe in '..\src\Remalina.DANFE.NFCe.pas',
+  Remalina.NFe in '..\src\Remalina.NFe.pas',
+  Remalina.DANFE.NFe in '..\src\Remalina.DANFE.NFe.pas',
   Remalina.Saida.PDF in '..\src\Remalina.Saida.PDF.pas',
   Remalina.Saida.HTML in '..\src\Remalina.Saida.HTML.pas',
   Remalina.Saida.TXT in '..\src\Remalina.Saida.TXT.pas',
@@ -44,7 +46,9 @@ uses
   Testes.ESCP in 'Testes.ESCP.pas',
   Testes.Impressao in 'Testes.Impressao.pas',
   Exemplos.NFCe in '..\exemplos\Exemplos.NFCe.pas',
-  Testes.DANFE.NFCe in 'Testes.DANFE.NFCe.pas';
+  Exemplos.NFe in '..\exemplos\Exemplos.NFe.pas',
+  Testes.DANFE.NFCe in 'Testes.DANFE.NFCe.pas',
+  Testes.DANFE.NFe in 'Testes.DANFE.NFe.pas';
 
 var
   Executor: ITestRunner;

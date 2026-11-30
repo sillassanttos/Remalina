@@ -16,7 +16,7 @@ unit Remalina.DANFE.NFCe;
 interface
 
 uses
-  System.SysUtils, System.Math, System.DateUtils,
+  System.SysUtils, System.Math,
   Remalina.Tipos, Remalina.Relatorio, Remalina.QRCode, Remalina.DFe, Remalina.NFCe;
 
 type
@@ -149,22 +149,6 @@ begin
     Result := 'Forma de pagamento ' + APagamento.Codigo;
 end;
 
-// Os textos do XML não podem virar marcas de página nem levar caracteres de controle.
-function Limpar(const ATexto: string): string;
-var
-  I: Integer;
-begin
-  Result := ATexto.Replace('{pagina}', '(pagina)').Replace('{paginas}', '(paginas)');
-  for I := 1 to Length(Result) do
-    if (Result[I] < ' ') and (Result[I] <> #10) and (Result[I] <> #13) then
-      Result[I] := ' ';
-end;
-
-function UmaLinha(const ATexto: string): string;
-begin
-  Result := Limpar(ATexto).Replace(#13, ' ').Replace(#10, ' ');
-end;
-
 function Dinheiro(const AValor: Currency): string;
 var
   Formato: TFormatSettings;
@@ -232,7 +216,7 @@ var
   Texto: string;
   Linha: Integer;
 begin
-  for Texto in FRelatorio.QuebrarParagrafo(1, FColunas, Limpar(ATexto), AEstilos) do
+  for Texto in FRelatorio.QuebrarParagrafo(1, FColunas, TextoParaImpressaoDFe(ATexto), AEstilos) do
   begin
     Linha := Reservar;
     if FDesenhar then
@@ -252,7 +236,7 @@ var
   I, Linha, Largura: Integer;
 begin
   Largura := Max(1, FColunas - Length(AValor) - 1);
-  Linhas := FRelatorio.QuebrarParagrafo(1, Largura, UmaLinha(ARotulo), AEstilos);
+  Linhas := FRelatorio.QuebrarParagrafo(1, Largura, EmUmaLinhaDFe(ARotulo), AEstilos);
   for I := 0 to Max(0, High(Linhas)) do
   begin
     Linha := Reservar;
@@ -272,8 +256,8 @@ begin
     Paragrafo('CPF: ' + FormatarCPF(FNota.Emitente.Identificacao))
   else
     Paragrafo('CNPJ: ' + FormatarCNPJ(FNota.Emitente.Identificacao));
-  Paragrafo(UmaLinha(FNota.Emitente.Nome), alinCentro, [esNegrito]);
-  Paragrafo(UmaLinha(FNota.Emitente.Endereco));
+  Paragrafo(EmUmaLinhaDFe(FNota.Emitente.Nome), alinCentro, [esNegrito]);
+  Paragrafo(EmUmaLinhaDFe(FNota.Emitente.Endereco));
   Paragrafo('Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica');
 end;
 
@@ -350,10 +334,10 @@ begin
 
   for Item in FNota.Itens do
   begin
-    Descricao(UmaLinha(Item.Codigo), UmaLinha(Item.Descricao));
+    Descricao(EmUmaLinhaDFe(Item.Codigo), EmUmaLinhaDFe(Item.Descricao));
 
     Quantidade := FormatarDecimalDFe(Item.Quantidade, 0);
-    Unidade := UmaLinha(Item.Unidade);
+    Unidade := EmUmaLinhaDFe(Item.Unidade);
     Preco := FormatarDecimalDFe(Item.ValorUnitario, 2);
     Total := FormatarDecimalDFe(Item.ValorTotal, 2);
     if (Length(Quantidade) <= ColunaDaQuantidade) and
@@ -418,7 +402,7 @@ end;
 procedure TDanfeNFCe.Consulta;
 begin
   Paragrafo('Consulte pela Chave de Acesso em', alinCentro, [esNegrito]);
-  Paragrafo(UmaLinha(FNota.EnderecoDeConsulta));
+  Paragrafo(EmUmaLinhaDFe(FNota.EnderecoDeConsulta));
   // Condensada, para os onze blocos caberem em uma linha de 48 colunas.
   Paragrafo(FormatarChaveDeAcesso(FNota.Chave), alinCentro, [es20cpp]);
 end;
@@ -428,7 +412,7 @@ procedure TDanfeNFCe.Consumidor;
 var
   Documento, Titulo: string;
 begin
-  Documento := UmaLinha(FNota.Consumidor.Identificacao);
+  Documento := EmUmaLinhaDFe(FNota.Consumidor.Identificacao);
   if not FNota.TemConsumidor or
     ((FNota.Consumidor.Tipo = tiNenhum) and (FNota.Consumidor.Nome = '')) then
     Titulo := 'CONSUMIDOR NÃO IDENTIFICADO'
@@ -443,8 +427,8 @@ begin
   Paragrafo(Titulo, alinCentro, [esNegrito]);
   if FNota.TemConsumidor then
   begin
-    Paragrafo(UmaLinha(FNota.Consumidor.Nome));
-    Paragrafo(UmaLinha(FNota.Consumidor.Endereco));
+    Paragrafo(EmUmaLinhaDFe(FNota.Consumidor.Nome));
+    Paragrafo(EmUmaLinhaDFe(FNota.Consumidor.Endereco));
   end;
 end;
 
@@ -471,7 +455,7 @@ begin
   // Na contingência ainda não autorizada não há protocolo.
   if FNota.Autorizada then
   begin
-    Paragrafo('Protocolo de autorização: ' + UmaLinha(FNota.Protocolo));
+    Paragrafo('Protocolo de autorização: ' + EmUmaLinhaDFe(FNota.Protocolo));
     Paragrafo('Data de autorização: ' + DataLocal(FNota.Autorizacao));
   end;
 end;
@@ -568,12 +552,7 @@ begin
 
   FRelatorio := ARelatorio;
   FNota := ANota;
-  // O horário local é o do emitente, escrito na data de emissão. Se ela vier em UTC, é
-  // usado o fuso deste computador.
-  FFuso := ANota.Emissao.Deslocamento;
-  if FFuso = 0 then
-    FFuso := Round((TTimeZone.Local.ToLocalTime(ANota.Emissao.Horario) -
-      ANota.Emissao.Horario) * MinsPerDay);
+  FFuso := FusoDoEmitenteDFe(ANota.Emissao);
 
   ARelatorio.Documento.Limpar;
   ARelatorio.ConfigurarPagina(MaximoDeLinhas, FColunas, cpp17, lpp8);

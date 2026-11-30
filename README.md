@@ -13,8 +13,8 @@ ESC/POS or ESC/P. Code, API and documentation are in Brazilian Portuguese. Early
 
 ## O que já funciona
 
-- Grade de linhas e colunas com 10, 12, 15, 17 e 20 caracteres por polegada, 6 ou 8 linhas por polegada
-- Negrito, itálico, sublinhado, expandido e cores
+- Grade de linhas e colunas com 10, 12, 15, 17 e 20 caracteres por polegada, 6, 8 ou 12 linhas por polegada
+- Negrito, itálico, sublinhado, expandido, cores e altura da letra nas saídas gráficas
 - Texto à esquerda, centralizado e à direita; valores no formato brasileiro
 - Linhas e caixas simples ou duplas, fundos coloridos
 - Imagens PNG (com transparência) e JPEG
@@ -27,11 +27,13 @@ ESC/POS or ESC/P. Code, API and documentation are in Brazilian Portuguese. Early
 - Pré-visualização na tela, com zoom, navegação entre páginas e botão para salvar em PDF (VCL)
 - Impressão pelo driver do Windows, com escolha de impressora, cópias e páginas, e configuração gravável em arquivo
 - Comandos ESC/POS (térmica) e ESC/P (matricial), gerados em memória ou enviados direto à fila da impressora
-- DANFE NFC-e em bobina a partir do XML autorizado, **ainda em conferência** (veja abaixo)
+- DANFE NFC-e em bobina e DANFE da NF-e em A4 retrato, a partir do XML, **ainda em conferência** (veja abaixo)
 
-**DANFE NFC-e em conferência:** montado a partir dos manuais do Portal Nacional da NF-e e testado só com XML fictício.
-Não foi conferido com XML de homologação; em papel, só o exemplo fictício, em uma térmica de 80 mm. Veja
-[a situação do DANFE](docs/VALIDACAO.md#8-situação-do-danfe-nfc-e-etapa-6).
+**Documentos auxiliares em conferência:** montados a partir dos manuais e notas técnicas do Portal Nacional da NF-e
+e testados só com XML fictício, sem conferência com XML de homologação. Em papel, só o exemplo da NFC-e, em uma
+térmica de 80 mm; o DANFE da NF-e ainda não foi impresso. Veja a situação do
+[DANFE NFC-e](docs/VALIDACAO.md#8-situação-do-danfe-nfc-e-etapa-6) e do
+[DANFE da NF-e](docs/VALIDACAO.md#9-situação-do-danfe-da-nf-e-etapa-7).
 
 **Conferência em papel parcial:** só em uma térmica de 80 mm (Epson TM-T20). A impressão matricial, a bobina de 58 mm
 e impressoras de folha não foram testadas; veja
@@ -39,7 +41,7 @@ e impressoras de folha não foram testadas; veja
 
 ## O que está no [roteiro](docs/ROTEIRO.md)
 
-A conferência do DANFE NFC-e, o DANFE da NF-e e, mais adiante, ícones, logotipo e exemplos mestre-detalhe.
+A conferência dos documentos auxiliares e, mais adiante, ícones, logotipo e exemplos mestre-detalhe.
 
 ## Começando
 
@@ -131,6 +133,22 @@ Danfe := TDanfeNFCe.Create;
 try
   Danfe.Montar(LerNFCeDeArquivo('nfce-autorizada.xml'), Rel);
   Rel.ExportarPDF('danfe.pdf'); // ou PreVisualizar(Rel), ou Imprimir(Rel, Config)
+finally
+  Danfe.Free;
+end;
+```
+
+O DANFE da NF-e é montado do mesmo jeito, em A4 retrato, no leiaute da NT 2026.010:
+
+```pascal
+uses
+  Remalina.NFe, Remalina.DANFE.NFe;
+
+// ... com um TRemalina criado:
+Danfe := TDanfeNFe.Create;
+try
+  Danfe.Montar(LerNFeDeArquivo('nfe-autorizada.xml'), Rel);
+  Rel.ExportarPDF('danfe.pdf');
 finally
   Danfe.Free;
 end;
