@@ -61,6 +61,7 @@
         <DCCReference Include="..\src\Remalina.DANFE.NFCe.pas"/>
         <DCCReference Include="..\src\Remalina.NFe.pas"/>
         <DCCReference Include="..\src\Remalina.DANFE.NFe.pas"/>
+        <DCCReference Include="..\src\Remalina.DANFE.Simplificado.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.ESCPOS.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.PDF.pas"/>
         <DCCReference Include="..\src\Remalina.Saida.HTML.pas"/>

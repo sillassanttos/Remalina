@@ -152,6 +152,15 @@ type
     Duplicatas: TArray<TDuplicataNFe>;
   end;
 
+  TPagamentoNFe = record
+    /// tPag: código de dois dígitos (01 a 99).
+    Codigo: string;
+    /// xPag: só vem quando tPag é 99.
+    Descricao: string;
+    /// vPag.
+    Valor: string;
+  end;
+
   TNFe = record
     /// Chave de acesso, 44 caracteres.
     Chave: string;
@@ -187,6 +196,12 @@ type
     Totais: TTotaisNFe;
     Transporte: TTransporteNFe;
     Cobranca: TCobrancaNFe;
+    /// Formas de pagamento (pag/detPag). Sem o grupo, a lista fica vazia.
+    Pagamentos: TArray<TPagamentoNFe>;
+    /// vTroco; vazio quando o XML não informa.
+    Troco: string;
+    /// infNFeSupl/urlChave: endereço de consulta pela chave (ZX-03 da NT 2026.003).
+    UrlDeConsulta: string;
 
     InformacoesDoFisco: string;
     InformacoesComplementares: string;
@@ -460,6 +475,24 @@ begin
   end;
 end;
 
+procedure LerPagamentos(const AInformacoes: IXMLNode; var ANota: TNFe);
+var
+  Grupo: IXMLNode;
+  Detalhes: TArray<IXMLNode>;
+  I: Integer;
+begin
+  Grupo := ElementoDFe(AInformacoes, 'pag');
+  Detalhes := ElementosDFe(Grupo, 'detPag');
+  SetLength(ANota.Pagamentos, Length(Detalhes));
+  for I := 0 to High(Detalhes) do
+  begin
+    ANota.Pagamentos[I].Codigo := TextoDFe(Detalhes[I], 'tPag');
+    ANota.Pagamentos[I].Descricao := TextoDFe(Detalhes[I], 'xPag');
+    ANota.Pagamentos[I].Valor := NumeroDFe(Detalhes[I], 'vPag');
+  end;
+  ANota.Troco := NumeroDFe(Grupo, 'vTroco');
+end;
+
 function LerNFe(const AXML: string): TNFe;
 var
   Documento: IXMLDocument;
@@ -544,9 +577,11 @@ begin
   LerTotais(Informacoes, Result.Totais);
   LerTransporte(Informacoes, Result.Transporte);
   LerCobranca(Informacoes, Result.Cobranca);
+  LerPagamentos(Informacoes, Result);
   Result.InformacoesDoFisco := TextoDFe(Informacoes, 'infAdic/infAdFisco');
   Result.InformacoesComplementares := TextoDFe(Informacoes, 'infAdic/infCpl');
   Result.QRCode := TextoDFe(NFe, 'infNFeSupl/qrCode');
+  Result.UrlDeConsulta := TextoDFe(NFe, 'infNFeSupl/urlChave');
 
   if ProtocoloNo <> nil then
   begin

@@ -1,5 +1,5 @@
-﻿/// DANFE: o documento auxiliar da Nota Fiscal Eletrônica (modelo 55), em A4 retrato, a partir
-/// do XML lido por Remalina.NFe. Só desenha: não assina, não transmite e não consulta a
+﻿/// DANFE: o documento auxiliar da Nota Fiscal Eletrônica (modelo 55), em A4 retrato (ou paisagem),
+/// a partir do XML lido por Remalina.NFe. Só desenha: não assina, não transmite e não consulta a
 /// SEFAZ.
 ///
 /// Leiaute conforme os documentos do Portal Nacional da NF-e vigentes em 30/11/2026:
@@ -44,6 +44,7 @@ type
   private
     FImprimirCanhoto: Boolean;
     FProtocoloEPEC: string;
+    FPaisagem: Boolean;
 
     // Estado durante a montagem.
     FRelatorio: TRemalina;
@@ -55,6 +56,32 @@ type
     FLarguraDasInformacoes: Integer;
     /// O que não coube nos quadros e segue nas informações complementares.
     FExcedentes: TList<string>;
+    /// Linhas da folha em uso (134 no retrato, 93 na paisagem).
+    FLinhas: Integer;
+    /// Primeira linha do quadro de dados adicionais da primeira folha (o título dele).
+    FLinhaDosDadosAdicionais: Integer;
+    /// Falso quando o quadro de dados adicionais não cabe na primeira folha (paisagem).
+    FDadosNaPrimeiraFolha: Boolean;
+
+    /// Coluna da grade lógica (155 colunas, como no retrato) para a coluna física da folha.
+    /// No retrato é a mesma; na paisagem, as colunas lógicas se alargam na mesma proporção.
+    function P(AColuna: Integer): Integer;
+    // Desenho em colunas lógicas: convertem para a folha antes de escrever.
+    procedure TextoDanfe(ALinha, AColuna: Integer; const ATexto: string;
+      AEstilos: TEstilos = []; ACor: TCor = corPreto);
+    procedure TextoDireitaDanfe(ALinha, AColunaFinal: Integer; const ATexto: string;
+      AEstilos: TEstilos = []; ACor: TCor = corPreto);
+    procedure TextoCentralizadoDanfe(ALinha, AColunaInicial, AColunaFinal: Integer;
+      const ATexto: string; AEstilos: TEstilos = []; ACor: TCor = corPreto);
+    procedure CaixaDanfe(ALinha1, AColuna1, ALinha2, AColuna2: Integer;
+      ATraco: TTraco = trSimples; ACor: TCor = corPreto);
+    procedure LinhaHorizontalDanfe(ALinha, AColunaInicial, AColunaFinal: Integer;
+      ATraco: TTraco = trSimples; ACor: TCor = corPreto);
+    procedure LinhaVerticalDanfe(AColuna, ALinhaInicial, ALinhaFinal: Integer;
+      ATraco: TTraco = trSimples; ACor: TCor = corPreto);
+    procedure CodigoDanfe(ALinha1, AColuna1, ALinha2, AColuna2: Integer;
+      ASimbologia: TSimbologia; const ADados: string; AMostrarTexto: Boolean = True);
+    procedure QRDanfe(ALinha1, AColuna1, ALinha2, AColuna2: Integer; const ADados: string);
 
     procedure Rotulo(ALinha, AColuna: Integer; const ATexto: string);
     procedure Valor(ALinha, AColuna1, AColuna2: Integer; const ATexto: string;
@@ -102,6 +129,8 @@ type
     /// Número, data e hora do protocolo do evento EPEC, que não vem no XML da NF-e. É
     /// obrigatório na contingência EPEC ainda não autorizada.
     property ProtocoloEPEC: string read FProtocoloEPEC write FProtocoloEPEC;
+    /// A4 deitado (223 colunas por 93 linhas) em vez do retrato (155 por 134). Padrão: retrato.
+    property Paisagem: Boolean read FPaisagem write FPaisagem;
   end;
 
 /// Os 36 caracteres do código de barras "Dados da NF-e", impresso na contingência com
@@ -113,11 +142,13 @@ implementation
 const
   Colunas = 155;
   Linhas = 134;
+  /// A4 paisagem com 18 pontos de margem, a 12 por polegada: 93 linhas.
+  LinhasDaPaisagem = 93;
+  /// Colunas físicas de A4 paisagem com 18 pontos de margem, a 20 por polegada.
+  ColunasFisicasDaPaisagem = 223;
   /// A4 retrato com 0,63 cm de margem; o manual pede de 0,2 a 0,8 cm.
   Margem = 18;
 
-  /// Primeira linha do quadro de dados adicionais da primeira folha (o título dele).
-  LinhaDosDadosAdicionais = 114;
   /// Colunas ocupadas por um caractere em cada densidade.
   ColunasEm17cpp = 7 / 6;
   ColunasEm15cpp = 4 / 3;
@@ -342,6 +373,8 @@ constructor TDanfeNFe.Create;
 begin
   inherited Create;
   FImprimirCanhoto := True;
+  FPaisagem := False;
+  FLinhas := Linhas;
 end;
 
 procedure TDanfeNFe.Anotar(const AAviso: string);
@@ -349,9 +382,65 @@ begin
   FRelatorio.Avisos.Add(AAviso);
 end;
 
+function TDanfeNFe.P(AColuna: Integer): Integer;
+begin
+  if FPaisagem then
+    Result := Floor(AColuna * ColunasFisicasDaPaisagem / Colunas + 0.5)
+  else
+    Result := AColuna;
+end;
+
+procedure TDanfeNFe.TextoDanfe(ALinha, AColuna: Integer; const ATexto: string;
+  AEstilos: TEstilos; ACor: TCor);
+begin
+  FRelatorio.Texto(ALinha, P(AColuna), ATexto, AEstilos, ACor);
+end;
+
+procedure TDanfeNFe.TextoDireitaDanfe(ALinha, AColunaFinal: Integer; const ATexto: string;
+  AEstilos: TEstilos; ACor: TCor);
+begin
+  FRelatorio.TextoDireita(ALinha, P(AColunaFinal), ATexto, AEstilos, ACor);
+end;
+
+procedure TDanfeNFe.TextoCentralizadoDanfe(ALinha, AColunaInicial, AColunaFinal: Integer;
+  const ATexto: string; AEstilos: TEstilos; ACor: TCor);
+begin
+  FRelatorio.TextoCentralizado(ALinha, P(AColunaInicial), P(AColunaFinal), ATexto, AEstilos, ACor);
+end;
+
+procedure TDanfeNFe.CaixaDanfe(ALinha1, AColuna1, ALinha2, AColuna2: Integer; ATraco: TTraco;
+  ACor: TCor);
+begin
+  FRelatorio.Caixa(ALinha1, P(AColuna1), ALinha2, P(AColuna2), ATraco, ACor);
+end;
+
+procedure TDanfeNFe.LinhaHorizontalDanfe(ALinha, AColunaInicial, AColunaFinal: Integer;
+  ATraco: TTraco; ACor: TCor);
+begin
+  FRelatorio.LinhaHorizontal(ALinha, P(AColunaInicial), P(AColunaFinal), ATraco, ACor);
+end;
+
+procedure TDanfeNFe.LinhaVerticalDanfe(AColuna, ALinhaInicial, ALinhaFinal: Integer;
+  ATraco: TTraco; ACor: TCor);
+begin
+  FRelatorio.LinhaVertical(P(AColuna), ALinhaInicial, ALinhaFinal, ATraco, ACor);
+end;
+
+procedure TDanfeNFe.CodigoDanfe(ALinha1, AColuna1, ALinha2, AColuna2: Integer;
+  ASimbologia: TSimbologia; const ADados: string; AMostrarTexto: Boolean);
+begin
+  FRelatorio.CodigoDeBarras(ALinha1, P(AColuna1), ALinha2, P(AColuna2), ASimbologia, ADados,
+    AMostrarTexto);
+end;
+
+procedure TDanfeNFe.QRDanfe(ALinha1, AColuna1, ALinha2, AColuna2: Integer; const ADados: string);
+begin
+  FRelatorio.QRCode(ALinha1, P(AColuna1), ALinha2, P(AColuna2), ADados);
+end;
+
 procedure TDanfeNFe.Rotulo(ALinha, AColuna: Integer; const ATexto: string);
 begin
-  FRelatorio.Texto(ALinha, AColuna + 1, ATexto, [es6pt]);
+  TextoDanfe(ALinha, AColuna + 1, ATexto, [es6pt]);
 end;
 
 // O conteúdo de um campo: em 17 colunas por polegada e, se não couber, condensado. O que
@@ -362,22 +451,22 @@ var
   Texto: string;
 begin
   Texto := ATexto;
-  if Length(Texto) <= Cabem(AColuna1, AColuna2, ColunasEm17cpp) then
+  if Length(Texto) <= Cabem(P(AColuna1), P(AColuna2), ColunasEm17cpp) then
     AEstilos := AEstilos + [es7pt, es17cpp]
   else
   begin
     AEstilos := AEstilos + [es7pt];
-    if Length(Texto) > Cabem(AColuna1, AColuna2) then
+    if Length(Texto) > Cabem(P(AColuna1), P(AColuna2)) then
     begin
-      Texto := Copy(Texto, 1, Cabem(AColuna1, AColuna2));
+      Texto := Copy(Texto, 1, Cabem(P(AColuna1), P(AColuna2)));
       Anotar(Format('Campo "%s" cortado: %s', [ARotulo, ATexto]));
     end;
   end;
   case AAlinhamento of
-    alinDireita: FRelatorio.TextoDireita(ALinha, AColuna2 - 1, Texto, AEstilos);
-    alinCentro: FRelatorio.TextoCentralizado(ALinha, AColuna1 + 1, AColuna2 - 1, Texto, AEstilos);
+    alinDireita: TextoDireitaDanfe(ALinha, AColuna2 - 1, Texto, AEstilos);
+    alinCentro: TextoCentralizadoDanfe(ALinha, AColuna1 + 1, AColuna2 - 1, Texto, AEstilos);
   else
-    FRelatorio.Texto(ALinha, AColuna1 + 1, Texto, AEstilos);
+    TextoDanfe(ALinha, AColuna1 + 1, Texto, AEstilos);
   end;
 end;
 
@@ -385,7 +474,7 @@ end;
 procedure TDanfeNFe.Campo(ALinha, AColuna1, AColuna2: Integer; const ARotulo, AValor: string;
   AAlinhamento: TAlinhamento; AEstilos: TEstilos);
 begin
-  FRelatorio.Caixa(ALinha, AColuna1, ALinha + 3, AColuna2);
+  CaixaDanfe(ALinha, AColuna1, ALinha + 3, AColuna2);
   Rotulo(ALinha + 1, AColuna1, ARotulo);
   Valor(ALinha + 2, AColuna1, AColuna2, AValor, AAlinhamento, AEstilos, ARotulo);
 end;
@@ -401,13 +490,13 @@ end;
 
 procedure TDanfeNFe.Titulo(ALinha: Integer; const ATexto: string);
 begin
-  FRelatorio.Texto(ALinha, 2, ATexto, [es6pt, esNegrito]);
+  TextoDanfe(ALinha, 2, ATexto, [es6pt, esNegrito]);
 end;
 
 procedure TDanfeNFe.Centralizado(ALinha, AColuna1, AColuna2: Integer; const ATexto: string;
   AEstilos: TEstilos);
 begin
-  FRelatorio.TextoCentralizado(ALinha, AColuna1 + 1, AColuna2 - 1, ATexto, AEstilos);
+  TextoCentralizadoDanfe(ALinha, AColuna1 + 1, AColuna2 - 1, ATexto, AEstilos);
 end;
 
 // Recibo de entrega, com a linha de corte embaixo.
@@ -420,16 +509,16 @@ var
   Texto: TArray<string>;
   I, Coluna: Integer;
 begin
-  FRelatorio.Caixa(ALinha, 1, ALinha + 6, Colunas);
-  FRelatorio.LinhaVertical(Divisa, ALinha, ALinha + 6);
-  FRelatorio.LinhaHorizontal(ALinha + 3, 1, Divisa);
-  FRelatorio.LinhaVertical(32, ALinha + 3, ALinha + 6);
+  CaixaDanfe(ALinha, 1, ALinha + 6, Colunas);
+  LinhaVerticalDanfe(Divisa, ALinha, ALinha + 6);
+  LinhaHorizontalDanfe(ALinha + 3, 1, Divisa);
+  LinhaVerticalDanfe(32, ALinha + 3, ALinha + 6);
 
   Texto := QuebrarPorPalavra('RECEBEMOS DE ' + EmUmaLinhaDFe(FNota.Emitente.Nome) +
     ' OS PRODUTOS/SERVIÇOS CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO',
-    Cabem(1, Divisa));
+    Cabem(P(1), P(Divisa)));
   for I := 0 to Min(1, High(Texto)) do
-    FRelatorio.Texto(ALinha + 1 + I, 2, Texto[I], [es6pt, esNegrito]);
+    TextoDanfe(ALinha + 1 + I, 2, Texto[I], [es6pt, esNegrito]);
   Rotulo(ALinha + 4, 1, 'DATA DE RECEBIMENTO');
   Rotulo(ALinha + 4, 32, 'IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR');
 
@@ -443,7 +532,7 @@ begin
   Coluna := 1;
   while Coluna < Colunas do
   begin
-    FRelatorio.LinhaHorizontal(ALinha + 7, Coluna, Coluna + 1, trSimples, corCinza);
+    LinhaHorizontalDanfe(ALinha + 7, Coluna, Coluna + 1, trSimples, corCinza);
     Inc(Coluna, PassoDoCorte);
   end;
 end;
@@ -460,7 +549,7 @@ var
   var
     Parte: string;
   begin
-    for Parte in QuebrarPorPalavra(ATexto, Cabem(1, Fim, AColunasPorCaractere)) do
+    for Parte in QuebrarPorPalavra(ATexto, Cabem(P(1), P(Fim), AColunasPorCaractere)) do
     begin
       if Linha > ALinha + 14 then
       begin
@@ -473,7 +562,7 @@ var
   end;
 
 begin
-  FRelatorio.Caixa(ALinha, 1, ALinha + 15, Fim);
+  CaixaDanfe(ALinha, 1, ALinha + 15, Fim);
   Linha := ALinha + 2;
   Escrever(EmUmaLinhaDFe(FNota.Emitente.Nome), ColunasEm15cpp, [es12pt, es15cpp, esNegrito]);
   Inc(Linha);
@@ -495,14 +584,14 @@ const
   Inicio = 62;
   Fim = 90;
 begin
-  FRelatorio.Caixa(ALinha, Inicio, ALinha + 15, Fim);
+  CaixaDanfe(ALinha, Inicio, ALinha + 15, Fim);
   Centralizado(ALinha + 2, Inicio, Fim, 'DANFE', [es12pt, es10cpp, esNegrito]);
   // De duas em duas linhas, para os acentos não encostarem na linha de cima.
   Centralizado(ALinha + 4, Inicio, Fim, 'DOCUMENTO AUXILIAR DA', [es8pt, es17cpp]);
   Centralizado(ALinha + 6, Inicio, Fim, 'NOTA FISCAL ELETRÔNICA', [es8pt, es17cpp]);
-  FRelatorio.Texto(ALinha + 8, Inicio + 3, '0 - ENTRADA', [es8pt, es17cpp]);
-  FRelatorio.Texto(ALinha + 10, Inicio + 3, '1 - SAÍDA', [es8pt, es17cpp]);
-  FRelatorio.Caixa(ALinha + 7, Fim - 9, ALinha + 11, Fim - 3);
+  TextoDanfe(ALinha + 8, Inicio + 3, '0 - ENTRADA', [es8pt, es17cpp]);
+  TextoDanfe(ALinha + 10, Inicio + 3, '1 - SAÍDA', [es8pt, es17cpp]);
+  CaixaDanfe(ALinha + 7, Fim - 9, ALinha + 11, Fim - 3);
   Centralizado(ALinha + 9, Fim - 9, Fim - 3, FNota.TipoDeOperacao,
     [es10pt, es10cpp, esNegrito]);
   Centralizado(ALinha + 12, Inicio, Fim, 'Nº ' + NumeroDaNota(FNota.Numero),
@@ -519,17 +608,17 @@ const
 var
   RotuloDoCampo, Conteudo, Segunda: string;
 begin
-  FRelatorio.Caixa(ALinha, Inicio, ALinha + 15, Colunas);
-  FRelatorio.CodigoDeBarras(ALinha + 1, Inicio + 1, ALinha + 5, Colunas - 1, sbCode128,
+  CaixaDanfe(ALinha, Inicio, ALinha + 15, Colunas);
+  CodigoDanfe(ALinha + 1, Inicio + 1, ALinha + 5, Colunas - 1, sbCode128,
     FNota.Chave, False);
-  FRelatorio.LinhaHorizontal(ALinha + 6, Inicio, Colunas);
+  LinhaHorizontalDanfe(ALinha + 6, Inicio, Colunas);
   Rotulo(ALinha + 7, Inicio, 'CHAVE DE ACESSO');
   Centralizado(ALinha + 8, Inicio, Colunas, FormatarChaveDeAcesso(FNota.Chave),
     [es7pt, es17cpp, esNegrito]);
-  FRelatorio.LinhaHorizontal(ALinha + 9, Inicio, Colunas);
+  LinhaHorizontalDanfe(ALinha + 9, Inicio, Colunas);
 
   if EmFormularioDeSeguranca(FNota) then
-    FRelatorio.CodigoDeBarras(ALinha + 10, Inicio + 1, ALinha + 14, Colunas - 1, sbCode128,
+    CodigoDanfe(ALinha + 10, Inicio + 1, ALinha + 14, Colunas - 1, sbCode128,
       DadosAdicionaisDaNFe(FNota), False)
   else
   begin
@@ -662,7 +751,7 @@ begin
     begin
       Rotulo(Linha, Divisas[Grupo], 'DUPLICATA');
       Rotulo(Linha, Divisas[Grupo] + 13, 'VENCIMENTO');
-      FRelatorio.TextoDireita(Linha, Divisas[Grupo + 1] - 1, 'VALOR', [es6pt]);
+      TextoDireitaDanfe(Linha, Divisas[Grupo + 1] - 1, 'VALOR', [es6pt]);
     end;
     for I := 0 to NoQuadro - 1 do
     begin
@@ -676,18 +765,18 @@ begin
         Anotar('Número de duplicata cortado: ' + Numero);
         Numero := Copy(Numero, 1, 12);
       end;
-      FRelatorio.Texto(Linha, Divisas[Grupo] + 1, Numero, [es6pt]);
-      FRelatorio.Texto(Linha, Divisas[Grupo] + 14,
+      TextoDanfe(Linha, Divisas[Grupo] + 1, Numero, [es6pt]);
+      TextoDanfe(Linha, Divisas[Grupo] + 14,
         EmUmaLinhaDFe(DataDoXML(Duplicata.Vencimento)), [es6pt]);
-      FRelatorio.TextoDireita(Linha, Divisas[Grupo + 1] - 1, Dinheiro(Duplicata.Valor), [es6pt]);
+      TextoDireitaDanfe(Linha, Divisas[Grupo + 1] - 1, Dinheiro(Duplicata.Valor), [es6pt]);
     end;
     Inc(Linha);
     for Grupo := 1 to 3 do
-      FRelatorio.LinhaVertical(Divisas[Grupo], Inicio - 1, Linha);
+      LinhaVerticalDanfe(Divisas[Grupo], Inicio - 1, Linha);
     if Inicio > ALinha + 2 then
-      FRelatorio.LinhaHorizontal(Inicio - 1, 1, Colunas);
+      LinhaHorizontalDanfe(Inicio - 1, 1, Colunas);
   end;
-  FRelatorio.Caixa(ALinha + 1, 1, Linha, Colunas);
+  CaixaDanfe(ALinha + 1, 1, Linha, Colunas);
 
   for I := NoQuadro to High(Cobranca.Duplicatas) do
   begin
@@ -911,17 +1000,16 @@ begin
   Estilos := [es6pt];
   if AInformacao.Negrito then
     Include(Estilos, esNegrito);
-  FRelatorio.Texto(ALinha, AColuna, AInformacao.Texto, Estilos);
+  TextoDanfe(ALinha, AColuna, AInformacao.Texto, Estilos);
 end;
 
 // Informações complementares, reservado ao fisco e QR Code, no pé da primeira folha.
 procedure TDanfeNFe.DadosAdicionais;
-const
-  Primeira = LinhaDosDadosAdicionais + 1;
 var
-  Fisco, Fim, Capacidade, Quantidade, I: Integer;
+  Primeira, Fisco, Fim, Capacidade, Quantidade, I: Integer;
   Continua: TLinhaDeInformacao;
 begin
+  Primeira := FLinhaDosDadosAdicionais + 1;
   if FNota.QRCode <> '' then
   begin
     Fisco := 84;
@@ -932,19 +1020,19 @@ begin
     Fisco := 104;
     Fim := Colunas;
   end;
-  Titulo(LinhaDosDadosAdicionais, 'DADOS ADICIONAIS');
-  FRelatorio.Caixa(Primeira, 1, Linhas, Fim);
-  FRelatorio.LinhaVertical(Fisco, Primeira, Linhas);
+  Titulo(FLinhaDosDadosAdicionais, 'DADOS ADICIONAIS');
+  CaixaDanfe(Primeira, 1, FLinhas, Fim);
+  LinhaVerticalDanfe(Fisco, Primeira, FLinhas);
   Rotulo(Primeira + 1, 1, 'INFORMAÇÕES COMPLEMENTARES');
   Rotulo(Primeira + 1, Fisco, 'RESERVADO AO FISCO');
   if FNota.QRCode <> '' then
   begin
-    Centralizado(LinhaDosDadosAdicionais, Fim, Colunas, 'QR CODE', [es6pt, esNegrito]);
-    FRelatorio.Caixa(Primeira, Fim, Linhas, Colunas);
-    FRelatorio.QRCode(Primeira + 1, Fim + 1, Linhas - 1, Colunas - 1, FNota.QRCode);
+    Centralizado(FLinhaDosDadosAdicionais, Fim, Colunas, 'QR CODE', [es6pt, esNegrito]);
+    CaixaDanfe(Primeira, Fim, FLinhas, Colunas);
+    QRDanfe(Primeira + 1, Fim + 1, FLinhas - 1, Colunas - 1, FNota.QRCode);
   end;
 
-  Capacidade := Linhas - 1 - (Primeira + 2) + 1;
+  Capacidade := FLinhas - 1 - (Primeira + 2) + 1;
   Quantidade := FInformacoes.Count;
   if Quantidade > Capacidade then
     Quantidade := Capacidade - 1;
@@ -966,13 +1054,13 @@ var
 begin
   Titulo(ALinha, 'INFORMAÇÕES COMPLEMENTARES (CONTINUAÇÃO)');
   Linha := ALinha + 2;
-  while (Linha < Linhas) and (FProximaInformacao < FInformacoes.Count) do
+  while (Linha < FLinhas) and (FProximaInformacao < FInformacoes.Count) do
   begin
     InformacaoNaLinha(Linha, 2, FInformacoes[FProximaInformacao]);
     Inc(Linha);
     Inc(FProximaInformacao);
   end;
-  FRelatorio.Caixa(ALinha + 1, 1, Linha, Colunas);
+  CaixaDanfe(ALinha + 1, 1, Linha, Colunas);
 end;
 
 // Divide um item nas linhas de cada coluna. Nada é cortado: o que não couber na largura
@@ -1002,7 +1090,7 @@ var
   var
     Parte: string;
   begin
-    for Parte in QuebrarPorPalavra(ATexto, Cabem(AColuna1, AColuna2)) do
+    for Parte in QuebrarPorPalavra(ATexto, Cabem(P(AColuna1), P(AColuna2))) do
     begin
       if ADireita then
         Por(ALinha, AColuna2 - 1, True, Parte)
@@ -1019,7 +1107,7 @@ var
     if AValor = '' then
       Exit;
     Por(ALinha, AColuna1, False, ARotulo);
-    if Length(ARotulo) + Length(AValor) < AColuna2 - AColuna1 + 1 then
+    if Length(ARotulo) + Length(AValor) < P(AColuna2) - P(AColuna1) + 1 then
       Por(ALinha, AColuna2, True, AValor)
     else
     begin
@@ -1045,8 +1133,8 @@ var
     if (AValor1 = '') and (AValor2 = '') then
       Exit;
     Primeira := ALinha;
-    if Ocupa(ARotulo1, AValor1, AMeio - AColuna1) and
-      Ocupa(ARotulo2, AValor2, AColuna2 - AMeio) then
+    if Ocupa(ARotulo1, AValor1, P(AMeio) - P(AColuna1)) and
+      Ocupa(ARotulo2, AValor2, P(AColuna2) - P(AMeio)) then
     begin
       RotuloEValor(ALinha, AColuna1, AMeio - 1, ARotulo1, AValor1);
       Segunda := Primeira;
@@ -1159,15 +1247,15 @@ var
   I: Integer;
 begin
   Titulo(ALinha, 'DADOS DOS PRODUTOS / SERVIÇOS');
-  FRelatorio.Caixa(ALinha + 1, 1, ABase, Colunas);
-  FRelatorio.LinhaHorizontal(ALinha + 4, 1, Colunas);
+  CaixaDanfe(ALinha + 1, 1, ABase, Colunas);
+  LinhaHorizontalDanfe(ALinha + 4, 1, Colunas);
   for I := 0 to High(Primeiros) do
   begin
     Centralizado(ALinha + 2, Divisas[I], Divisas[I + 1], Primeiros[I], [es5pt, esNegrito]);
     if Segundos[I] <> '' then
       Centralizado(ALinha + 3, Divisas[I], Divisas[I + 1], Segundos[I], [es5pt, esNegrito]);
     if I > 0 then
-      FRelatorio.LinhaVertical(Divisas[I], ALinha + 1, ABase);
+      LinhaVerticalDanfe(Divisas[I], ALinha + 1, ABase);
   end;
 end;
 
@@ -1186,9 +1274,9 @@ var
     for Texto in AItem.Textos do
       if (Texto.Linha >= ADe) and (Texto.Linha < ADe + AQuantidade) then
         if Texto.ADireita then
-          FRelatorio.TextoDireita(ALinha + Texto.Linha - ADe, Texto.Coluna, Texto.Texto, [es6pt])
+          TextoDireitaDanfe(ALinha + Texto.Linha - ADe, Texto.Coluna, Texto.Texto, [es6pt])
         else
-          FRelatorio.Texto(ALinha + Texto.Linha - ADe, Texto.Coluna, Texto.Texto, [es6pt]);
+          TextoDanfe(ALinha + Texto.Linha - ADe, Texto.Coluna, Texto.Texto, [es6pt]);
   end;
 
 begin
@@ -1204,17 +1292,17 @@ begin
   try
     while True do
     begin
-      if Folha = 1 then
-        Base := LinhaDosDadosAdicionais - 1
+      if (Folha = 1) and FDadosNaPrimeiraFolha then
+        Base := FLinhaDosDadosAdicionais - 1
       else
-        Base := Linhas;
+        Base := FLinhas;
 
       // Linha + 5 é a primeira dos itens; a última fica antes da borda de baixo. Na
       // primeira folha o quadro só começa se o item couber nele, ou se ele for maior que
       // o quadro de uma folha inteira e tiver de ser dividido de qualquer modo.
       if (Proximo < Length(Itens)) and ((Folha > 1) or
         (Itens[Proximo].Altura <= Base - (Linha + 5)) or
-        ((Itens[Proximo].Altura > Linhas - PrimeiraLinhaDosItensSeguintes) and
+        ((Itens[Proximo].Altura > FLinhas - PrimeiraLinhaDosItensSeguintes) and
         (Base - (Linha + 5) >= MinimoDeLinhasDeItens))) then
       begin
         Usada := Linha + 5;
@@ -1252,12 +1340,12 @@ begin
 
         // Terminados os itens, o quadro encolhe para dar lugar às informações que faltam.
         if (Folha > 1) and (Proximo = Length(Itens)) and
-          (FProximaInformacao < FInformacoes.Count) and (Linhas - Usada >= 5) then
+          (FProximaInformacao < FInformacoes.Count) and (FLinhas - Usada >= 5) then
           Base := Usada;
         for I in Separadores do
-          FRelatorio.LinhaHorizontal(I, 1, Colunas);
+          LinhaHorizontalDanfe(I, 1, Colunas);
         CabecalhoDosItens(Linha, Base);
-        if (Base < Linhas) and (Folha > 1) then
+        if (Base < FLinhas) and (Folha > 1) then
           ContinuacaoDasInformacoes(Base + 1);
       end
       else if (Proximo = Length(Itens)) and (Folha > 1) then
@@ -1301,12 +1389,27 @@ begin
     FExcedentes := TList<string>.Create;
 
     ARelatorio.Documento.Limpar;
-    ARelatorio.ConfigurarPagina(Linhas, Colunas, cpp20, lpp12, paA4, orRetrato);
+    if FPaisagem then
+      FLinhas := LinhasDaPaisagem
+    else
+      FLinhas := Linhas;
+    // O quadro de dados adicionais fica nas últimas 20 linhas da primeira folha.
+    FLinhaDosDadosAdicionais := FLinhas - 20;
+    if FPaisagem then
+      ARelatorio.ConfigurarPagina(FLinhas, P(Colunas), cpp20, lpp12, paA4, orPaisagem)
+    else
+      ARelatorio.ConfigurarPagina(FLinhas, P(Colunas), cpp20, lpp12, paA4, orRetrato);
     ARelatorio.Documento.Configuracao.Margem := Margem;
     ARelatorio.Titulo := 'DANFE NF-e ' + ANota.Numero;
     ARelatorio.Iniciar;
 
-    if (ANota.FormatoDoDANFE <> '') and (ANota.FormatoDoDANFE <> '1') then
+    if FPaisagem then
+    begin
+      if (ANota.FormatoDoDANFE <> '') and (ANota.FormatoDoDANFE <> '2') then
+        Anotar(Format('O XML pede outro formato de DANFE (tpImp %s); foi montada a paisagem.',
+          [ANota.FormatoDoDANFE]));
+    end
+    else if (ANota.FormatoDoDANFE <> '') and (ANota.FormatoDoDANFE <> '1') then
       Anotar(Format('O XML pede outro formato de DANFE (tpImp %s); foi montado o retrato.',
         [ANota.FormatoDoDANFE]));
     if (ANota.Totais.ValorTotalComReforma <> '') and
@@ -1334,11 +1437,15 @@ begin
     Linha := Transporte(Linha);
 
     if ANota.QRCode <> '' then
-      FLarguraDasInformacoes := Cabem(1, 84)
+      FLarguraDasInformacoes := Cabem(P(1), P(84))
     else
-      FLarguraDasInformacoes := Cabem(1, 104);
+      FLarguraDasInformacoes := Cabem(P(1), P(104));
     PrepararInformacoes;
-    DadosAdicionais;
+    // Na paisagem, o cabeçalho e os totais podem ocupar a primeira folha inteira: então os
+    // dados adicionais e os itens seguem para a folha seguinte.
+    FDadosNaPrimeiraFolha := not (FPaisagem and (Linha + 8 > FLinhaDosDadosAdicionais));
+    if FDadosNaPrimeiraFolha then
+      DadosAdicionais;
     DesenharFolhas(Linha);
     ARelatorio.Finalizar;
   finally

@@ -9,7 +9,7 @@ uses
   System.SysUtils, System.Classes, System.Math, System.Generics.Collections,
   DUnitX.TestFramework,
   Remalina.Tipos, Remalina.Documento, Remalina.Relatorio, Remalina.Desenho,
-  Remalina.DFe, Remalina.NFe, Remalina.DANFE.NFe,
+  Remalina.DFe, Remalina.NFe, Remalina.DANFE.NFe, Remalina.DANFE.Simplificado,
   Remalina.Saida.ESCP, Remalina.Saida.ESCPOS,
   Exemplos.NFe;
 
@@ -96,6 +96,12 @@ type
     [Test] procedure MontarDeNovoSubstituiOConteudo;
     [Test] procedure SaiEmPDFEHTML;
     [Test] procedure NotaVaziaGeraErro;
+    [Test] procedure LeOsPagamentosETroco;
+    [Test] procedure SimplificadoTemAsDivisoesEOQRAEsquerda;
+    [Test] procedure SimplificadoSemSobreposicao;
+    [Test] procedure CupomTemAs48ColunasEAlturaDoConteudo;
+    [Test] procedure PaisagemCabeNaFolhaESemSobreposicao;
+    [Test] procedure PaisagemTemAsMesmasInformacoes;
   end;
 
 implementation
@@ -1035,6 +1041,121 @@ begin
     begin
       FDanfe.Montar(LerNFe(Exemplo(Normal)), nil);
     end, ERemalina);
+end;
+
+procedure TTestesDANFENFe.SimplificadoTemAsDivisoesEOQRAEsquerda;
+var
+  Danfe: TDanfeSimplificado;
+begin
+  Danfe := TDanfeSimplificado.Create;
+  try
+    Danfe.Montar(LerNFe(Exemplo(Normal)), FRel);
+  finally
+    Danfe.Free;
+  end;
+  Assert.IsTrue(Tem('DANFE Simplificado Tipo 2'), 'divisão I');
+  Assert.IsTrue(Tem('DETALHE DA VENDA'), 'divisão II');
+  Assert.IsTrue(Tem('Troco R$'), 'divisão III: troco sempre impresso');
+  Assert.IsTrue(Tem('TRIBUTOS DA REFORMA'), 'divisão III-A');
+  // Sem urlChave no XML de teste, sai o texto alternativo: as duas formas começam igual.
+  Assert.IsTrue(Tem('Consulte pela Chave de Acesso'), 'divisão IV');
+  Assert.IsTrue(Tem('CONSUMIDOR CNPJ:'), 'divisão VI');
+  Assert.IsTrue(Tem('SÉRIE 001'), 'divisão VII');
+  Assert.IsTrue(Tem('EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL'), 'divisão VIII');
+  Assert.IsTrue(Tem('Exemplo do Remalina com dados fictícios.'), 'divisão IX');
+end;
+
+procedure TTestesDANFENFe.CupomTemAs48ColunasEAlturaDoConteudo;
+var
+  Danfe: TDanfeSimplificado;
+begin
+  Danfe := TDanfeSimplificado.Create;
+  try
+    Danfe.Cupom := True;
+    Danfe.Montar(LerNFe(Exemplo(Normal)), FRel);
+  finally
+    Danfe.Free;
+  end;
+  Assert.AreEqual(48, FRel.Documento.Configuracao.Colunas);
+  Assert.IsTrue(FRel.Documento.Configuracao.Linhas < 200, 'a bobina tem a altura do conteúdo');
+  Assert.IsTrue(Tem('CONSUMIDOR CNPJ:'));
+  Assert.IsTrue(Tem('Troco R$'));
+  Assert.IsTrue(Tem('EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO'));
+  ConferirSemSobreposicao;
+end;
+
+procedure TTestesDANFENFe.SimplificadoSemSobreposicao;
+var
+  Danfe: TDanfeSimplificado;
+begin
+  Danfe := TDanfeSimplificado.Create;
+  try
+    Danfe.Montar(LerNFe(Exemplo(Normal)), FRel);
+  finally
+    Danfe.Free;
+  end;
+  ConferirSemSobreposicao;
+end;
+
+procedure TTestesDANFENFe.LeOsPagamentosETroco;
+var
+  Nota: TNFe;
+begin
+  Nota := LerNFe(Exemplo(Normal));
+  Assert.AreEqual(Integer(1), Integer(Length(Nota.Pagamentos)));
+  Assert.AreEqual('15', Nota.Pagamentos[0].Codigo);
+  Assert.IsTrue(Nota.Troco = '', 'sem vTroco no XML');
+  Nota := LerNFe(Trocar(Exemplo(Normal), '</detPag></pag>',
+    '</detPag><vTroco>1.00</vTroco></pag>'));
+  Assert.AreEqual('1.00', Nota.Troco);
+end;
+
+procedure TTestesDANFENFe.PaisagemCabeNaFolhaESemSobreposicao;
+const
+  // 0,2 cm e 0,8 cm, em pontos.
+  Minima = 5.66;
+  Maxima = 22.68;
+var
+  Geometria: TGeometria;
+  Direita, Base: Double;
+begin
+  FDanfe.Paisagem := True;
+  Montar(Exemplo(Normal));
+  Assert.AreEqual(223, FRel.Documento.Configuracao.Colunas);
+  Assert.AreEqual(93, FRel.Documento.Configuracao.Linhas);
+  Geometria := CalcularGeometria(FRel.Documento.Configuracao);
+  Assert.AreEqual(Double(841.89), Geometria.LarguraPagina, 0.01);
+  Assert.AreEqual(Double(595.28), Geometria.AlturaPagina, 0.01);
+  Assert.AreEqual(Double(1), Geometria.Escala, 0.0001, 'A grade não pode ser reduzida');
+  Direita := Geometria.LarguraPagina - Geometria.MargemEsquerda -
+    FRel.Documento.Configuracao.Colunas * Geometria.LarguraColuna;
+  Base := Geometria.AlturaPagina - Geometria.MargemSuperior -
+    FRel.Documento.Configuracao.Linhas * Geometria.AlturaLinha;
+  Assert.IsTrue(InRange(Geometria.MargemEsquerda, Minima, Maxima), 'esquerda');
+  Assert.IsTrue(InRange(Direita, Minima, Maxima), 'direita');
+  Assert.IsTrue(InRange(Geometria.MargemSuperior, Minima, Maxima), 'superior');
+  Assert.IsTrue(InRange(Base, Minima, Maxima), 'inferior');
+  ConferirSemSobreposicao;
+  ConferirDentroDosQuadros;
+  Assert.IsTrue(FRel.Documento.Paginas.Count >= 2, 'a paisagem leva os itens à segunda folha');
+end;
+
+procedure TTestesDANFENFe.PaisagemTemAsMesmasInformacoes;
+var
+  I: Integer;
+begin
+  FDanfe.Paisagem := True;
+  Montar(Exemplo(Normal));
+  // Cabeçalho em todas as folhas; canhoto, destinatário e totais só na primeira.
+  Assert.AreEqual(1, Quantos('DATA DE RECEBIMENTO'));
+  Assert.AreEqual(1, Quantos('DESTINATÁRIO / REMETENTE'));
+  Assert.AreEqual(1, Quantos('TOTAL DO IBS / CBS / IS'));
+  for I := 1 to 3 do
+    Assert.AreEqual(1, Quantos(Format('Cód. %.6d', [I])), IntToStr(I));
+  Assert.IsTrue(Tem('EMPRESA DEMO'));
+  Assert.IsTrue(Tem('SÉRIE 001  FOLHA {pagina}/{paginas}'));
+  Assert.IsTrue(Tem('INFORMAÇÕES COMPLEMENTARES') or Tem('CONTINUA NA PRÓXIMA FOLHA') or
+    Tem('CONTINUAÇÃO'));
 end;
 
 initialization

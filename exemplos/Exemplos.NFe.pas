@@ -13,6 +13,12 @@ uses
 function XMLDaNFeDeExemplo(AContingencia: Boolean): string;
 /// O DANFE do XML de exemplo.
 procedure MontarDanfeNFeDeExemplo(ARel: TRemalina; AContingencia: Boolean);
+/// O mesmo DANFE, em A4 paisagem.
+procedure MontarDanfeNFePaisagemDeExemplo(ARel: TRemalina);
+/// O DANFE Simplificado Tipo 2 do XML de exemplo (com QR Code e URL de consulta fictícios).
+procedure MontarDanfeSimplificadoDeExemplo(ARel: TRemalina);
+/// O mesmo DANFE Simplificado em bobina de 80 mm.
+procedure MontarDanfeSimplificadoCupomDeExemplo(ARel: TRemalina);
 /// Verdadeiro quando o arquivo é de uma NF-e (modelo 55), e não de outro documento.
 function ArquivoDeNFe(const AArquivoXML: string): Boolean;
 /// Gera, a partir de um arquivo XML, o DANFE da NF-e em PDF e HTML. Nada é impresso.
@@ -22,7 +28,7 @@ implementation
 
 uses
   System.SysUtils, System.Classes, System.IOUtils,
-  Remalina.DFe, Remalina.NFe, Remalina.DANFE.NFe;
+  Remalina.DFe, Remalina.NFe, Remalina.DANFE.NFe, Remalina.DANFE.Simplificado;
 
 const
   ItensNaContingencia = 24;
@@ -283,6 +289,51 @@ begin
     Danfe.Free;
   end;
 end;
+
+procedure MontarDanfeNFePaisagemDeExemplo(ARel: TRemalina);
+var
+  Danfe: TDanfeNFe;
+begin
+  Danfe := TDanfeNFe.Create;
+  try
+    Danfe.Paisagem := True;
+    Danfe.Montar(LerNFe(XMLDaNFeDeExemplo(False)), ARel);
+  finally
+    Danfe.Free;
+  end;
+end;
+
+procedure MontarSimplificado(ARel: TRemalina; ACupom: Boolean);
+const
+  // Fictícios: a URL e o QR Code não são assinados nem consultáveis.
+  Suplementar = '<infNFeSupl>' +
+    '<qrCode>http://www.sefazexemplo.gov.br/nfe/qrcode?p=00000000000000000000000000000000000000000000|3|2</qrCode>' +
+    '<urlChave>http://www.sefazexemplo.gov.br/nfe/consulta</urlChave></infNFeSupl>';
+var
+  Xml: string;
+  Danfe: TDanfeSimplificado;
+begin
+  Xml := XMLDaNFeDeExemplo(False);
+  Xml := StringReplace(Xml, '</NFe>', Suplementar + '</NFe>', []);
+  Danfe := TDanfeSimplificado.Create;
+  try
+    Danfe.Cupom := ACupom;
+    Danfe.Montar(LerNFe(Xml), ARel);
+  finally
+    Danfe.Free;
+  end;
+end;
+
+procedure MontarDanfeSimplificadoDeExemplo(ARel: TRemalina);
+begin
+  MontarSimplificado(ARel, False);
+end;
+
+procedure MontarDanfeSimplificadoCupomDeExemplo(ARel: TRemalina);
+begin
+  MontarSimplificado(ARel, True);
+end;
+
 
 function ArquivoDeNFe(const AArquivoXML: string): Boolean;
 var

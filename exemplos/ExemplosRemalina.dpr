@@ -19,6 +19,7 @@ uses
   Remalina.DANFE.NFCe in '..\src\Remalina.DANFE.NFCe.pas',
   Remalina.NFe in '..\src\Remalina.NFe.pas',
   Remalina.DANFE.NFe in '..\src\Remalina.DANFE.NFe.pas',
+  Remalina.DANFE.Simplificado in '..\src\Remalina.DANFE.Simplificado.pas',
   Remalina.Saida.ESCPOS in '..\src\Remalina.Saida.ESCPOS.pas',
   Remalina.Saida.PDF in '..\src\Remalina.Saida.PDF.pas',
   Remalina.Saida.HTML in '..\src\Remalina.Saida.HTML.pas',

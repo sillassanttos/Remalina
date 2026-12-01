@@ -28,6 +28,9 @@
 - Ícone do projeto (ecursos\remalina.ico, gerado por ecursos\gerar-icone.ps1) nos programas de exemplo e na pré-visualização, e ícones desenhados por código nos botões da pré-visualização (Remalina.Preview.Imagens).
 - Exemplos mestre-detalhe (`exemplos/Exemplos.MestreDetalhe.pas`, com `Remalina.Faixas`): pedidos com vários itens,
   pedido com cálculos por item, notas com itens e impostos (sem valor fiscal) e cinco níveis de detalhe com total em cada um.
+- DANFE da NF-e em A4 paisagem (`TDanfeNFe.Paisagem`): os mesmos quadros do retrato, em 223 colunas por 93 linhas.
+  Quando não cabem na primeira folha, os dados adicionais e os itens seguem para a folha seguinte. O retrato não muda.
+- DANFE Simplificado Tipo 2 em A4 retrato (`Remalina.DANFE.Simplificado`, NT 2026.003 v1.00): divisões I a IX, QR Code à esquerda das divisões VI e VII, pagamentos e troco. A leitura da NF-e passa a trazer as formas de pagamento, o troco e a URL de consulta pela chave.
 - Códigos de barras EAN-13, EAN-8, Code 128 (conjuntos A, B e C), ITF e Code 39 (`Rel.CodigoDeBarras`, unit
   `Remalina.Codigos`), com o dígito verificador do EAN e a função `DigitoVerificadorGS1`.
 - QR Code de gerador próprio (`Rel.QRCode`, unit `Remalina.QRCode`), versões 1 a 40 e quatro níveis de correção.
